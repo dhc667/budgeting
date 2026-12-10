@@ -306,6 +306,77 @@ describe("the app CLI, signed in", () => {
     expect(balances()).toEqual({ Cash: 30 });
   });
 
+  it("records what a contributor chipped in, paid and was given back, and turns an income into it", () => {
+    const family = uniqueName("Family");
+    added(["spaces", "add", "--name", family]);
+    added(["accounts", "add", "--space", family, "--name", "Cash", "--currency", "USD"]);
+    added(["categories", "add", "--space", family, "--name", "Gifts", "--kind", "income"]);
+    added(["contributors", "add", "--space", family, "--name", "Mom"]);
+    const gift = added(
+      ["transactions", "add", "--type", "income", "--account", "Cash", "--amount", "40"].concat([
+        "--category",
+        "Gifts",
+      ]),
+    );
+
+    added(["transactions", "update", gift, "--type", "chipped_in", "--contributor", "Mom"]);
+    added(
+      [
+        "transactions",
+        "add",
+        "--type",
+        "paid_by",
+        "--contributor",
+        "mom",
+        "--paid-in",
+        "USD",
+      ].concat(["--amount", "12", "--category", "Groceries", "--title", "Market"]),
+    );
+    added(
+      ["transactions", "add", "--type", "given_back", "--account", "Cash", "--amount", "5"].concat([
+        "--contributor",
+        "Mom",
+      ]),
+    );
+
+    expect(json(app(["contributors", "list", "--space", family, "--json", "name,put_in"]))).toEqual(
+      [{ name: "Mom", put_in: { USD: 47 } }],
+    );
+    expect(
+      json(app(["transactions", "list", "--contributor", "Mom", "--json", "type,amount,account"])),
+    ).toEqual([
+      { type: "given_back", amount: 5, account: "Cash" },
+      { type: "paid_by", amount: 12, account: null },
+      { type: "chipped_in", amount: 40, account: "Cash" },
+    ]);
+    expect(balances(family)).toEqual({ Cash: 35 });
+  });
+
+  it("refuses an account on what a contributor paid", () => {
+    const family = uniqueName("Family");
+    added(["spaces", "add", "--name", family]);
+    added(["accounts", "add", "--space", family, "--name", "Cash", "--currency", "USD"]);
+    added(["contributors", "add", "--space", family, "--name", "Mom"]);
+
+    const run = app(
+      [
+        "transactions",
+        "add",
+        "--type",
+        "paid_by",
+        "--contributor",
+        "Mom",
+        "--account",
+        "Cash",
+      ].concat(["--paid-in", "USD", "--amount", "5", "--category", "Groceries"]),
+    );
+
+    expect([run.status, run.stderr.trim()]).toEqual([
+      1,
+      "What a contributor paid passes through no account: leave out --account.",
+    ]);
+  });
+
   it("pays a debt back in another currency, and changes what it took off the debt", () => {
     added(["accounts", "add", "--name", "Cash", "--currency", "USD", "--opening-amount", "50"]);
     added(["accounts", "add", "--name", "Euros", "--currency", "EUR"]);
@@ -551,7 +622,7 @@ describe("the app CLI, signed in", () => {
 
     expect(run.status).toBe(1);
     expect(run.stderr.trim()).toBe(
-      "A transfer has no category: --category is for expenses, refunds and income.",
+      "A transfer has no category: --category is for expenses, refunds, income and paid_by.",
     );
   });
 

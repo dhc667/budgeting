@@ -147,6 +147,7 @@ export type TransactionFilter = {
   accountIds?: string[];
   categoryIds?: string[];
   counterpartyIds?: string[];
+  contributorIds?: string[];
   from?: string;
   to?: string;
   search?: string;

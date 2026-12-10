@@ -92,9 +92,20 @@ describe("a budget", () => {
     expect(refusals.map(({ error }) => error?.message)).toEqual([
       "a budget covers expense categories of its own space",
       "a budget covers expense categories of its own space",
-      "a budget covers accounts of its own space",
-      "a budget covers accounts of its own space",
+      "a budget covers accounts and contributors of its own space",
+      "a budget covers accounts and contributors of its own space",
     ]);
+  });
+
+  it("may name a contributor of its own space, but not one of another", async () => {
+    const mom = await addContributor(ana, familyId, "Mom");
+    const otherSpace = await createSpace(ana, uniqueName("Other"), []);
+    const aunt = await addContributor(ana, otherSpace, "Aunt");
+
+    await expectNoError(ana.client.from("budgets").insert(food({ account_ids: [checking, mom] })));
+    const { error } = await ana.client.from("budgets").insert(food({ account_ids: [aunt] }));
+
+    expect(error?.message).toBe("a budget covers accounts and contributors of its own space");
   });
 
   it("is either repeating or a fixed range, with carry-over only when repeating", async () => {
@@ -249,6 +260,33 @@ describe("a budget's categories and accounts", () => {
   });
 });
 
+describe("a budget naming a contributor", () => {
+  it("loses a deleted contributor", async () => {
+    const mom = await addContributor(ana, familyId, "Mom");
+    const id = await createBudget(ana, food({ account_ids: [checking, mom] }));
+
+    await expectNoError(ana.client.rpc("delete_contributor", { contributor_id: mom }));
+
+    expect(await budgetAs(ana, id)).toMatchObject({ account_ids: [checking] });
+  });
+
+  it("counts what its contributor paid, and not what another did", async () => {
+    const mom = await addContributor(ana, familyId, "Mom");
+    const dad = await addContributor(ana, familyId, "Dad");
+    const id = await createBudget(
+      ana,
+      food({ account_ids: [mom], category_ids: null, starts_on: today() }),
+    );
+    await paidBy(mom, groceries, 700);
+    await paidBy(dad, groceries, 300);
+    await record(ana, "expense", checking, groceries, 2_000);
+
+    expect(await spendingOf(ana, id)).toEqual([
+      { spent_on: today(), currency: "USD", amount: 700 },
+    ]);
+  });
+});
+
 describe("a budget's history", () => {
   it("shows who created and changed it, to members of its space", async () => {
     const id = await createBudget(ana, food());
@@ -348,6 +386,35 @@ async function record(
     }),
   );
   return id;
+}
+
+async function addContributor(user: User, spaceId: string, name: string): Promise<string> {
+  const { data, error } = await user.client.rpc("create_contributor", {
+    space: spaceId,
+    contributor_name: name,
+    contributor_color: "blue",
+  });
+  if (error) throw error;
+  return data;
+}
+
+async function paidBy(contributor: string, category: string, amount: number) {
+  await expectNoError(
+    ana.client.rpc("add_transaction", {
+      transaction_id: crypto.randomUUID(),
+      transaction_type: "paid_by",
+      transaction_date: today(),
+      title: null,
+      note: null,
+      account: null,
+      amount,
+      category,
+      to_account: null,
+      to_amount: null,
+      contributor,
+      paid_in: "USD",
+    }),
+  );
 }
 
 async function addAccount(

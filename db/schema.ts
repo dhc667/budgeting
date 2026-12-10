@@ -303,6 +303,7 @@ export const ledgerAccountKind = pgEnum("ledger_account_kind", [
   "income",
   "opening_balance",
   "counterparty",
+  "contributor",
 ]);
 
 // Categories every space has, which the app names in its user's language. Only a forgiven debt is
@@ -312,7 +313,7 @@ export const builtInCategory = pgEnum("built_in_category", [
   "debts_forgiven_to_you",
 ]);
 
-// Money accounts, categories and counterparties alike (ADR 0002). The app reads money accounts through the
+// Money accounts, categories, counterparties and contributors alike (ADR 0002). The app reads money accounts through the
 // `accounts` view, and adds them with `create_account`.
 export const ledgerAccounts = pgTable(
   "ledger_accounts",
@@ -377,6 +378,14 @@ export const ledgerAccounts = pgTable(
     uniqueIndex("counterparty_names_per_space")
       .on(t.spaceId, nameKey(t.name))
       .where(sql`${t.kind} = 'counterparty'`),
+    // Contributors, by every kind they aren't: the migration adding the kind can't name it before
+    // it commits, nor compare it as text, which an index can't. A kind added later must join the
+    // list, or its names are held unique per space too.
+    uniqueIndex("contributor_names_per_space")
+      .on(t.spaceId, nameKey(t.name))
+      .where(
+        sql`${t.kind} not in ('account', 'expense', 'income', 'opening_balance', 'counterparty')`,
+      ),
     // A subcategory has its parent's space and kind, so its parent alone picks out its siblings.
     uniqueIndex("top_level_category_names_per_space_and_kind")
       .on(t.spaceId, t.kind, nameKey(t.name))
@@ -433,6 +442,9 @@ export const transactionType = pgEnum("transaction_type", [
   "received",
   "forgave",
   "forgiven",
+  "chipped_in",
+  "paid_by",
+  "given_back",
 ]);
 
 // Written only by Postgres functions, which keep each transaction's postings balanced.

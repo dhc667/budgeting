@@ -58,6 +58,7 @@ function categoryKind(kind: RowOf<"ledger_accounts">["kind"]): CategoryKind | nu
     case "account":
     case "opening_balance":
     case "counterparty":
+    case "contributor":
       return null;
   }
 }

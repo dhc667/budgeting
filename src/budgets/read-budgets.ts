@@ -39,7 +39,7 @@ export function readBudgetSpending(rows: BudgetRows, budgetId: string): Spending
       const transaction = rows.transactions.get(keyOfId(posting.transaction_id));
       if (!transaction || excluded.has(transaction.id)) continue;
       if (!isWithinDates(budget, transaction.date)) continue;
-      if (!isPaidFromListedAccount(budget, postingsOf.get(transaction.id) ?? [])) continue;
+      if (!isPaidByListed(budget, postingsOf.get(transaction.id) ?? [])) continue;
 
       const key = JSON.stringify([transaction.date, posting.currency]);
       const total = totals.get(key) ?? {
@@ -60,8 +60,8 @@ function isWithinDates(budget: RowOf<"budgets">, date: string): boolean {
   return date >= budget.starts_on && (budget.ends_on === null || date <= budget.ends_on);
 }
 
-// Any posting of the transaction on a listed account.
-function isPaidFromListedAccount(
+// Any posting of the transaction on a listed account or contributor.
+function isPaidByListed(
   { account_ids }: RowOf<"budgets">,
   postings: readonly RowOf<"postings">[],
 ): boolean {

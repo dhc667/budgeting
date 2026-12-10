@@ -135,6 +135,7 @@ function flowKind(kind: RowOf<"ledger_accounts">["kind"]): CategoryFlow["kind"] 
     case "account":
     case "opening_balance":
     case "counterparty":
+    case "contributor":
       return null;
   }
 }
@@ -148,6 +149,7 @@ function holdingOf(kind: RowOf<"ledger_accounts">["kind"]): Holding | null {
     case "expense":
     case "income":
     case "opening_balance":
+    case "contributor":
       return null;
   }
 }

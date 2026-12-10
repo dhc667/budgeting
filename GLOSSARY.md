@@ -62,11 +62,11 @@ A classification of income or expense, belonging to one space. Each category is 
 The transaction that records the money an account already held when it was added to the app. It is not income.
 
 **Transaction**:
-A single financial event: an expense, a refund, an income, a transfer, money given or received, or a forgiven debt. It happens on a day, never a future one, and may have a title saying what it was for and a note.
+A single financial event: an expense, a refund, an income, a transfer, money given or received, a forgiven debt, or money chipped in, paid or given back by a contributor. It happens on a day, never a future one, and may have a title saying what it was for and a note.
 _Avoid_: entry, record
 
 **Expense**:
-A transaction that moves money out of an account into an expense category.
+A transaction that moves money out of an account into an expense category, or one a contributor paid.
 
 **Refund**:
 An expense in reverse: money coming back from an expense category into an account. It lowers that category's spending instead of counting as income.
@@ -101,6 +101,21 @@ A transaction that moves money from a counterparty into an account in the same s
 A transaction that settles some or all of a debt without money moving, never more than is owed. When the space forgives a counterparty, the amount counts as spending from one of its accounts, in Debts forgiven; when a counterparty forgives the space, it counts as income to one, in Debts forgiven to you. The account's balance doesn't change. Forgiving a debt across several accounts is one forgiven debt per account.
 _Avoid_: write-off, cancelled debt
 
+**Contributor**:
+Someone who shares in a shared space's money without using the app: a name, not a user. Only what reaches or leaves the space is recorded, never what they hold or spend on their own, and nothing they put in is owed back. No two contributors in a space share a name, regardless of case or spacing.
+_Avoid_: guest, non-user, member (for them)
+
+**Chipped in**:
+A transaction that moves money from a contributor into an account in their space. It is neither income nor borrowed.
+_Avoid_: deposit, contribution
+
+**Paid by a contributor**:
+An expense a contributor paid for themselves, straight into an expense category of their space, without passing through an account. It counts in the space's spending and in the budgets that cover every account or name the contributor.
+
+**Given back**:
+A transaction that moves money out of an account to a contributor in its space. It is neither an expense nor a loan.
+_Avoid_: refund, withdrawal
+
 **Unsynced transaction**:
 A transaction recorded on a device without a connection that the instance hasn't accepted yet. It counts in that device's balances and can be changed or discarded until it is sent. One the instance refuses stays unsynced, with the reason, until it is fixed or discarded.
 _Avoid_: pending, queued, offline transaction
@@ -113,12 +128,12 @@ _Avoid_: base currency, home currency
 How many units of a currency one US dollar buys, stored for each day it was published and shared by the whole instance. A date's rate is the latest one on or before it, so weekends and holidays have none of their own. A currency's latest rate is stale when it is more than 7 days older than the newest rate of any currency; a stale rate is still used, but is shown with its date. A display currency must have a rate that isn't stale. The instance owner can load a currency's rates by hand, and the app then never saves any for it.
 
 **Net worth**:
-The sum of the balances of every account in the spaces a user belongs to, in their display currency. A shared account counts in full for each of its members. Net worth after debts adds what counterparties in those spaces owe and takes off what the spaces owe them.
+The sum of the balances of every account in the spaces a user belongs to, in their display currency. A shared account counts in full for each of its members. Net worth after debts adds what counterparties in those spaces owe and takes off what the spaces owe them. Contributors never count in it: what they chip in raises it, what they pay for leaves it as it was, and what is given back to them lowers it.
 
 ### Planning
 
 **Budget**:
-A spending limit for one space, in one currency, covering chosen expense categories and accounts, or every one in its space, including those added later. It runs between two dates, or repeats every so many days, weeks, months or years from a day it chooses. It tracks net spending: what went into its categories minus refunds. A transaction can be left out of any budget it would count in.
+A spending limit for one space, in one currency, covering chosen expense categories and accounts or contributors, or every one in its space, including those added later. It runs between two dates, or repeats every so many days, weeks, months or years from a day it chooses. It tracks net spending: what went into its categories minus refunds. A transaction can be left out of any budget it would count in.
 
 **Budget period**:
 One stretch of a budget: the whole of one between two dates, or one repetition of a repeating one. Every period has the budget's limit, plus any carry-over; changing the limit changes it for past periods too.

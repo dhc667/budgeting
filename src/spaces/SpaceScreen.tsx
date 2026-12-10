@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router";
 import { useSignedInUser } from "../auth/session";
 import { CategoriesCard } from "../categories/CategoriesCard";
+import { ContributorsCard } from "../contributors/ContributorsCard";
 import { displayNameOf, useUsers } from "../profile/profile-queries";
 import { afterSuccess } from "../query-client";
 import { Avatar } from "../ui/Avatar";
@@ -51,6 +52,7 @@ export function SpaceScreen() {
         <>
           <RenameForm space={space} />
           <MembersCard space={space} />
+          <ContributorsCard spaceId={space.id} />
           <CategoriesCard spaceId={space.id} />
           <ActivityLink space={space} />
           <DeleteCard space={space} />

@@ -7,7 +7,7 @@ import { localToday } from "../format/days";
 import { useFormat } from "../format/use-format";
 import { afterSuccess } from "../query-client";
 import { ActivityList } from "../spaces/ActivityList";
-import { accountsOf, transactionLabel } from "../transactions/transaction";
+import { accountsOf, noOutsiders, transactionLabel } from "../transactions/transaction";
 import { draftOf } from "../transactions/transaction-writes";
 import { TransactionForm } from "../transactions/TransactionForm";
 import { BackLink } from "../ui/BackLink";
@@ -38,8 +38,7 @@ export function RecurringTransactionScreen() {
   if (!rules || !accounts || !categories) return null;
   const rule = rules.find(({ id }) => id === ruleId);
   if (!rule) return <RuleNotFound />;
-  // Recurring transactions never give or receive money.
-  const label = transactionLabel(asTransaction(rule, accounts), categories, [], t);
+  const label = transactionLabel(asTransaction(rule, accounts), { categories, ...noOutsiders }, t);
   const schedule = scheduleOf(rule);
   const next = nextDueDate(schedule, rule.done);
 

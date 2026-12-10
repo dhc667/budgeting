@@ -75,6 +75,9 @@ function moveOf(transaction: Transaction): Move | null {
     case "refund":
     case "income":
     case "transfer":
+    case "chipped_in":
+    case "paid_by":
+    case "given_back":
     case null:
       return null;
   }

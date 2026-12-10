@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Counterparty } from "../counterparties/read-counterparties";
 import { type Account, useAccounts } from "../accounts/account-queries";
 import { type Category, useCategories } from "../categories/category-queries";
 import { daysAfter, localToday } from "../format/days";
@@ -8,7 +7,7 @@ import { useFormat } from "../format/use-format";
 import { useCurrencies } from "../money/currency-queries";
 import { useProfile } from "../profile/profile-queries";
 import { useShownSpaces } from "../spaces/space-picker";
-import { transactionLabel } from "../transactions/transaction";
+import { noOutsiders, transactionLabel } from "../transactions/transaction";
 import { TransactionSummary } from "../transactions/TransactionList";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -68,7 +67,7 @@ function UpcomingRow({ upcoming, accounts, categories }: UpcomingRowProps) {
           transaction={transaction}
           accounts={accounts}
           categories={categories}
-          counterparties={noCounterparties}
+          outsiders={noOutsiders}
         />
       </span>
       <span className="flex flex-wrap items-center gap-3 pl-11">
@@ -85,7 +84,7 @@ function UpcomingRow({ upcoming, accounts, categories }: UpcomingRowProps) {
         <RecordDialog
           upcoming={upcoming}
           accounts={accounts}
-          label={transactionLabel(transaction, categories, noCounterparties, t)}
+          label={transactionLabel(transaction, { categories, ...noOutsiders }, t)}
           onClose={() => setRecording(false)}
         />
       )}
@@ -168,6 +167,3 @@ function RecordDialog({ upcoming, accounts, label, onClose }: RecordDialogProps)
     </ConfirmDialog>
   );
 }
-
-// Recurring transactions never give or receive money.
-const noCounterparties: Counterparty[] = [];

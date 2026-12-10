@@ -534,11 +534,17 @@ isOneToOne: false
                   ]
                 },"transaction_details": {
                   Row: {
-                    "category_id": string | null,"counterparty_id": string | null,"created_at": string | null,"created_by": string | null,"date": string | null,"debt_amount": number | null,"debt_currency": string | null,"from_account_id": string | null,"from_amount": number | null,"from_currency": string | null,"id": string | null,"note": string | null,"one_sided": boolean | null,"search_text": string | null,"space_ids": (string)[] | null,"title": string | null,"to_account_id": string | null,"to_amount": number | null,"to_currency": string | null,"type": Database["public"]['Enums']["transaction_type"] | null
+                    "category_id": string | null,"contributor_amount": number | null,"contributor_currency": string | null,"contributor_id": string | null,"counterparty_id": string | null,"created_at": string | null,"created_by": string | null,"date": string | null,"debt_amount": number | null,"debt_currency": string | null,"from_account_id": string | null,"from_amount": number | null,"from_currency": string | null,"id": string | null,"note": string | null,"one_sided": boolean | null,"search_text": string | null,"space_ids": (string)[] | null,"title": string | null,"to_account_id": string | null,"to_amount": number | null,"to_currency": string | null,"type": Database["public"]['Enums']["transaction_type"] | null
                   }
                   ComputedFields: never
                   Relationships: [
                     {
+      foreignKeyName: "postings_currency_currencies_code_fk"
+      columns: ["contributor_currency"]
+isOneToOne: false
+      referencedRelation: "currencies"
+      referencedColumns: ["code"]
+    },{
       foreignKeyName: "postings_currency_currencies_code_fk"
       columns: ["debt_currency"]
 isOneToOne: false
@@ -564,6 +570,12 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "postings_ledger_account_id_ledger_accounts_id_fk"
+      columns: ["contributor_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "postings_ledger_account_id_ledger_accounts_id_fk"
       columns: ["counterparty_id"]
 isOneToOne: false
       referencedRelation: "accounts"
@@ -588,6 +600,12 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "postings_ledger_account_id_ledger_accounts_id_fk"
+      columns: ["contributor_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "postings_ledger_account_id_ledger_accounts_id_fk"
       columns: ["counterparty_id"]
 isOneToOne: false
       referencedRelation: "categories"
@@ -607,6 +625,12 @@ isOneToOne: false
     },{
       foreignKeyName: "postings_ledger_account_id_ledger_accounts_id_fk"
       columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "ledger_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "postings_ledger_account_id_ledger_accounts_id_fk"
+      columns: ["contributor_id"]
 isOneToOne: false
       referencedRelation: "ledger_accounts"
       referencedColumns: ["id"]
@@ -662,7 +686,7 @@ isOneToOne: false
 { Args: { "added_at": string,"space": string }; Returns: undefined
                            },
 "add_transaction":
-{ Args: { "account": string,"amount": number,"category": string,"counterparty"?: string,"debt_currency"?: string,"note": string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
+{ Args: { "account": string,"amount": number,"category": string,"contributor"?: string,"counterparty"?: string,"debt_currency"?: string,"note": string,"paid_in"?: string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
                            },
 "budget_history":
 { Args: { "budget_id": string }; Returns: {
@@ -712,6 +736,9 @@ isOneToOne: false
 "create_category":
 { Args: { "category_color": Database["public"]['Enums']["color"],"category_icon": string,"category_kind": Database["public"]['Enums']["ledger_account_kind"],"category_name": string,"parent": string,"space": string }; Returns: string
                            },
+"create_contributor":
+{ Args: { "contributor_color": Database["public"]['Enums']["color"],"contributor_id"?: string,"contributor_name": string,"space": string }; Returns: string
+                           },
 "create_counterparty":
 { Args: { "counterparty_color": Database["public"]['Enums']["color"],"counterparty_id"?: string,"counterparty_name": string,"space": string }; Returns: string
                            },
@@ -726,6 +753,9 @@ isOneToOne: false
                            },
 "delete_category":
 { Args: { "category_id": string,"move_to": string }; Returns: undefined
+                           },
+"delete_contributor":
+{ Args: { "contributor_id": string }; Returns: undefined
                            },
 "delete_counterparty":
 { Args: { "counterparty_id": string }; Returns: undefined
@@ -927,6 +957,9 @@ isOneToOne: false
 "title_suggestions":
 { Args: Record<PropertyKey, never>; Returns: {
               "category_id": string | null,
+"contributor_amount": number | null,
+"contributor_currency": string | null,
+"contributor_id": string | null,
 "counterparty_id": string | null,
 "created_at": string | null,
 "created_by": string | null,
@@ -973,7 +1006,7 @@ isOneToOne: false
         isSetofReturn: true
       } },
 "transaction_sides":
-{ Args: { "account": string,"amount": number,"debt_currency"?: string,"other_side": string,"to_account": string,"to_amount": number,"transaction_type": Database["public"]['Enums']["transaction_type"],"used_before": (string)[] }; Returns: {
+{ Args: { "account": string,"amount": number,"contributor"?: string,"debt_currency"?: string,"other_side": string,"paid_in"?: string,"to_account": string,"to_amount": number,"transaction_type": Database["public"]['Enums']["transaction_type"],"used_before": (string)[] }; Returns: {
               "side_account": string,"side_amount": number,"side_currency": string
             }[]
                            },
@@ -991,6 +1024,9 @@ isOneToOne: false
 "update_category":
 { Args: { "category_color": Database["public"]['Enums']["color"],"category_icon": string,"category_id": string,"category_kind": Database["public"]['Enums']["ledger_account_kind"],"category_name": string,"parent": string }; Returns: undefined
                            },
+"update_contributor":
+{ Args: { "contributor_color": Database["public"]['Enums']["color"],"contributor_id": string,"contributor_name": string }; Returns: undefined
+                           },
 "update_counterparty":
 { Args: { "counterparty_color": Database["public"]['Enums']["color"],"counterparty_id": string,"counterparty_name": string }; Returns: undefined
                            },
@@ -998,7 +1034,7 @@ isOneToOne: false
 { Args: { "account": string,"amount": number,"category": string,"ends_on": string,"every": number,"note": string,"recurring_transaction_id": string,"restart": boolean,"seen_done": number,"starts_on": string,"times": number,"title": string,"to_account": string,"to_amount": number,"transaction_type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"] }; Returns: undefined
                            },
 "update_transaction":
-{ Args: { "account": string,"amount": number,"category": string,"counterparty"?: string,"debt_currency"?: string,"note": string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
+{ Args: { "account": string,"amount": number,"category": string,"contributor"?: string,"counterparty"?: string,"debt_currency"?: string,"note": string,"paid_in"?: string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
                            },
 "usable_account":
 { Args: { "account": string,"used_before": (string)[] }; Returns: {
@@ -1026,11 +1062,11 @@ isOneToOne: false
 { Args: { "transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: boolean
                            },
 "write_postings":
-{ Args: { "account": string,"amount": number,"debt_currency"?: string,"other_side": string,"to_account": string,"to_amount": number,"transaction": string,"transaction_type": Database["public"]['Enums']["transaction_type"],"used_before": (string)[] }; Returns: undefined
+{ Args: { "account": string,"amount": number,"contributor"?: string,"debt_currency"?: string,"other_side": string,"paid_in"?: string,"to_account": string,"to_amount": number,"transaction": string,"transaction_type": Database["public"]['Enums']["transaction_type"],"used_before": (string)[] }; Returns: undefined
                            }
           }
           Enums: {
-            "activity_action": "insert"|"update"|"delete"|"restore","built_in_category": "debts_forgiven"|"debts_forgiven_to_you","color": "red"|"orange"|"amber"|"lime"|"green"|"teal"|"cyan"|"blue"|"indigo"|"violet"|"pink"|"slate","date_format": "day_month_year"|"month_day_year"|"year_month_day","language": "en"|"es-419"|"pt-BR","ledger_account_kind": "account"|"expense"|"income"|"opening_balance"|"counterparty","number_format": "comma_period"|"period_comma"|"space_comma"|"apostrophe_period","repeat_unit": "day"|"week"|"month"|"year","transaction_type": "expense"|"refund"|"income"|"transfer"|"given"|"received"|"forgave"|"forgiven"
+            "activity_action": "insert"|"update"|"delete"|"restore","built_in_category": "debts_forgiven"|"debts_forgiven_to_you","color": "red"|"orange"|"amber"|"lime"|"green"|"teal"|"cyan"|"blue"|"indigo"|"violet"|"pink"|"slate","date_format": "day_month_year"|"month_day_year"|"year_month_day","language": "en"|"es-419"|"pt-BR","ledger_account_kind": "account"|"expense"|"income"|"opening_balance"|"counterparty"|"contributor","number_format": "comma_period"|"period_comma"|"space_comma"|"apostrophe_period","repeat_unit": "day"|"week"|"month"|"year","transaction_type": "expense"|"refund"|"income"|"transfer"|"given"|"received"|"forgave"|"forgiven"|"chipped_in"|"paid_by"|"given_back"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1146,7 +1182,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "activity_action": ["insert", "update", "delete", "restore"],"built_in_category": ["debts_forgiven", "debts_forgiven_to_you"],"color": ["red", "orange", "amber", "lime", "green", "teal", "cyan", "blue", "indigo", "violet", "pink", "slate"],"date_format": ["day_month_year", "month_day_year", "year_month_day"],"language": ["en", "es-419", "pt-BR"],"ledger_account_kind": ["account", "expense", "income", "opening_balance", "counterparty"],"number_format": ["comma_period", "period_comma", "space_comma", "apostrophe_period"],"repeat_unit": ["day", "week", "month", "year"],"transaction_type": ["expense", "refund", "income", "transfer", "given", "received", "forgave", "forgiven"]
+            "activity_action": ["insert", "update", "delete", "restore"],"built_in_category": ["debts_forgiven", "debts_forgiven_to_you"],"color": ["red", "orange", "amber", "lime", "green", "teal", "cyan", "blue", "indigo", "violet", "pink", "slate"],"date_format": ["day_month_year", "month_day_year", "year_month_day"],"language": ["en", "es-419", "pt-BR"],"ledger_account_kind": ["account", "expense", "income", "opening_balance", "counterparty", "contributor"],"number_format": ["comma_period", "period_comma", "space_comma", "apostrophe_period"],"repeat_unit": ["day", "week", "month", "year"],"transaction_type": ["expense", "refund", "income", "transfer", "given", "received", "forgave", "forgiven", "chipped_in", "paid_by", "given_back"]
           }
         }
 } as const

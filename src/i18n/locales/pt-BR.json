@@ -306,7 +306,10 @@
       "received": "{{amount}} recebidos em “{{account}}” de “{{counterparty}}”, em {{date}}",
       "receivedExchanged": "{{amount}} recebidos em “{{account}}” de “{{counterparty}}”, por {{debt}} da dívida, em {{date}}",
       "forgave": "{{amount}} que “{{counterparty}}” devia perdoados, por “{{account}}”, em {{date}}",
-      "forgiven": "{{amount}} devidos a “{{counterparty}}” perdoados, por “{{account}}”, em {{date}}"
+      "forgiven": "{{amount}} devidos a “{{counterparty}}” perdoados, por “{{account}}”, em {{date}}",
+      "chippedIn": "{{amount}} contribuídos por “{{contributor}}” em “{{account}}”, em {{date}}",
+      "givenBack": "{{amount}} devolvidos de “{{account}}” para “{{contributor}}”, em {{date}}",
+      "paidBy": "{{amount}} pagos por “{{contributor}}” em “{{category}}”, em {{date}}"
     },
     "recurring": {
       "created": "{{actor}} criou a transação recorrente “{{label}}”",
@@ -331,6 +334,12 @@
       "renamed": "{{actor}} renomeou a contraparte “{{from}}” para “{{to}}”",
       "recolored": "{{actor}} mudou a cor de “{{name}}”",
       "deleted": "{{actor}} excluiu a contraparte “{{name}}”"
+    },
+    "contributor": {
+      "added": "{{actor}} adicionou o participante “{{name}}”",
+      "renamed": "{{actor}} renomeou o participante “{{from}}” para “{{to}}”",
+      "recolored": "{{actor}} mudou a cor de “{{name}}”",
+      "deleted": "{{actor}} excluiu o participante “{{name}}”"
     }
   },
   "accounts": {
@@ -511,9 +520,12 @@
       "refundHint": "Dinheiro que volta de uma compra. Reduz o que a categoria gastou.",
       "amount": "Valor",
       "account": "Conta",
+      "paidFrom": "Pago com",
       "from": "De",
       "to": "Para",
       "chooseAccount": "Escolha uma conta",
+      "contributors": "Participantes",
+      "contributorsIn": "Participantes em {{space}}",
       "category": "Categoria",
       "chooseCategory": "Escolha uma categoria",
       "amountReceived": "Valor recebido",
@@ -546,7 +558,8 @@
       "forgaveHint": "Não me deve mais",
       "forgiven": "Fui perdoado",
       "forgivenHint": "Não devo mais",
-      "wholeDebt": "Tudo o que é devido: {{amount}} {{currency}}"
+      "wholeDebt": "Tudo o que é devido: {{amount}} {{currency}}",
+      "paidIn": "Pago em"
     },
     "oneSided": {
       "toAnotherSpace": "De “{{account}}” para outro espaço",
@@ -569,7 +582,8 @@
       "categoryDeleted": "Não foi possível restaurar: a categoria dela foi excluída.",
       "counterpartyDeleted": "Não foi possível restaurar: a contraparte dela foi excluída.",
       "refused": "Não foi possível restaurar. Recarregue e tente de novo.",
-      "failed": "Não foi possível restaurar. Verifique sua conexão e tente de novo."
+      "failed": "Não foi possível restaurar. Verifique sua conexão e tente de novo.",
+      "contributorDeleted": "Não foi possível restaurar: o participante dela foi excluído."
     },
     "errors": {
       "amount": "Informe um valor acima de zero, como {{example}}.",
@@ -581,7 +595,8 @@
       "deleteFailed": "Não foi possível excluir esta transação. Verifique sua conexão e tente de novo.",
       "loadFailed": "Não foi possível carregar as transações. Verifique sua conexão e tente de novo.",
       "counterparty": "Escolha para quem foi o dinheiro ou de quem veio."
-    }
+    },
+    "paidByName": "Pago por {{name}}"
   },
   "colors": {
     "red": "Vermelho",
@@ -800,6 +815,8 @@
       "noAccounts": "Nenhuma conta",
       "someAccounts_one": "{{count}} conta",
       "someAccounts_other": "{{count}} contas",
+      "someContributors_one": "{{count}} participante",
+      "someContributors_other": "{{count}} participantes",
       "carryOver": "Transportar saldos",
       "carryUnspent": "Transportar o que não foi gasto",
       "carryUnspentHint": "O que sobra aumenta o limite do próximo período.",
@@ -892,6 +909,44 @@
         "nothing": "Informe um valor para perdoar.",
         "saveFailed": "Não foi possível salvar. Verifique sua conexão e tente de novo."
       }
+    }
+  },
+  "contributors": {
+    "title": "Participantes",
+    "explained": "Família que divide o dinheiro deste espaço sem usar o app. Registre o que contribuem, o que pagam do próprio bolso e o que recebem de volta.",
+    "add": "Adicionar um participante",
+    "details": "Participante",
+    "new": {
+      "title": "Novo participante",
+      "submit": "Adicionar participante"
+    },
+    "form": {
+      "name": "Nome",
+      "nameHint": "Alguém da família que não usa o app.",
+      "save": "Salvar",
+      "saved": "Salvo."
+    },
+    "errors": {
+      "nameBlank": "O nome de um participante não pode ficar em branco.",
+      "saveFailed": "Não foi possível salvar. Verifique sua conexão e tente de novo.",
+      "deleteFailed": "Não foi possível excluir este participante. Verifique sua conexão e tente de novo.",
+      "nameTaken": "Este espaço já tem um participante chamado {{name}}."
+    },
+    "nothingYet": "Ainda não contribuiu com nada.",
+    "putInTitle": "Contribuído",
+    "putIn": "Contribuiu com {{amount}}",
+    "breakdown": "contribuiu {{chippedIn}}, pagou {{paid}}, recebeu de volta {{givenBack}}",
+    "chipIn": "{{name}} contribuiu",
+    "pay": "{{name}} pagou algo",
+    "giveBack": "Devolvi dinheiro para {{name}}",
+    "noTransactions": "Nada contribuído, pago nem devolvido ainda.",
+    "notFound": "Este participante não existe, ou está em um espaço do qual você não é membro.",
+    "delete": {
+      "title": "Excluir participante",
+      "hasTransactions": "Este participante tem transações, então não pode ser excluído.",
+      "submit": "Excluir participante",
+      "confirm": "Excluir",
+      "confirmTitle": "Excluir {{name}}?"
     }
   },
   "money": {

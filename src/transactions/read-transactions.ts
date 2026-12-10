@@ -85,8 +85,8 @@ export function readTransactionHistory(
   );
 }
 
-// The user's latest transaction of each title, per type and category or counterparty, or per pair
-// of accounts for a transfer.
+// The user's latest transaction of each title, per type and category, counterparty or contributor,
+// or per pair of accounts for a transfer.
 export function readTitleSuggestions(rows: TransactionRows, userId: string): TitleSuggestion[] {
   const latest = new Map<string, TitleSuggestion>();
   for (const transaction of readAllTransactions(rows).sort(newestFirst)) {
@@ -99,6 +99,7 @@ export function readTitleSuggestions(rows: TransactionRows, userId: string): Tit
       type,
       categoryId: transaction.category_id,
       counterpartyId: transaction.counterparty_id,
+      contributorId: transaction.contributor_id,
       fromAccountId: isTransfer ? transaction.from_account_id : null,
       toAccountId: isTransfer ? transaction.to_account_id : null,
     });
@@ -122,10 +123,16 @@ function listDays(transactions: Transaction[]): ListDay[] {
   return [...days.values()];
 }
 
-// Transfers and debts move money without earning or spending it. A forgiven debt is, as in reports.
+// Transfers, debts and what contributors chip in or are given back move money without earning or
+// spending it. A forgiven debt is, as in reports, and so is what a contributor paid.
 function earnedOrSpent(transaction: Transaction): DayFlow | null {
   const { type, from_amount, from_currency, to_amount, to_currency } = transaction;
+  const { contributor_amount, contributor_currency } = transaction;
   switch (type) {
+    case "paid_by":
+      return contributor_amount !== null && contributor_currency !== null
+        ? { currency: contributor_currency, net: -contributor_amount }
+        : null;
     case "expense":
     case "forgave":
       return from_amount !== null && from_currency !== null
@@ -140,6 +147,8 @@ function earnedOrSpent(transaction: Transaction): DayFlow | null {
     case "transfer":
     case "given":
     case "received":
+    case "chipped_in":
+    case "given_back":
     case null:
       return null;
   }
@@ -183,6 +192,7 @@ function transactionOf(
     ({ ledger }) => ledger.kind === "expense" || ledger.kind === "income",
   );
   const counterparty = visible.find(({ ledger }) => ledger.kind === "counterparty");
+  const contributor = visible.find(({ ledger }) => ledger.kind === "contributor");
   const { id, date, title, note, created_by, created_at } = transaction;
   return {
     id,
@@ -191,7 +201,7 @@ function transactionOf(
     note,
     created_by,
     created_at,
-    type: typeOf(visible.length, { sent, received, category, counterparty }),
+    type: typeOf(visible.length, { sent, received, category, counterparty, contributor }),
     one_sided: visible.length < 2,
     from_account_id: sent?.posting.ledger_account_id ?? null,
     from_amount: sent ? -sent.posting.amount : null,
@@ -205,13 +215,16 @@ function transactionOf(
     counterparty_id: counterparty?.posting.ledger_account_id ?? null,
     debt_amount: counterparty ? Math.abs(counterparty.posting.amount) : null,
     debt_currency: counterparty?.posting.currency ?? null,
+    contributor_id: contributor?.posting.ledger_account_id ?? null,
+    contributor_amount: contributor ? Math.abs(contributor.posting.amount) : null,
+    contributor_currency: contributor?.posting.currency ?? null,
   };
 }
 
 // A single visible posting on a money account is one side of a transfer: an expense, refund or
 // income, or money given or received, stays within one space (ADR 0007), so its other side is in
 // a space the user is not in. A forgiven debt passes through its account: in from the counterparty
-// and out to a category, or the other way round.
+// and out to a category, or the other way round. What a contributor paid has no account at all.
 function typeOf(
   visibleCount: number,
   sides: {
@@ -219,9 +232,10 @@ function typeOf(
     received: VisiblePosting | undefined;
     category: VisiblePosting | undefined;
     counterparty: VisiblePosting | undefined;
+    contributor: VisiblePosting | undefined;
   },
 ): TransactionType | null {
-  const { sent, received, category, counterparty } = sides;
+  const { sent, received, category, counterparty, contributor } = sides;
   if (visibleCount === 1) return sent || received ? "transfer" : null;
   if (visibleCount === 4) {
     if (!sent || !received || !counterparty) return null;
@@ -230,7 +244,8 @@ function typeOf(
     return null;
   }
   if (visibleCount !== 2) return null;
-  const otherSide = category ?? counterparty;
+  if (contributor && category) return category.ledger.kind === "expense" ? "paid_by" : null;
+  const otherSide = category ?? counterparty ?? contributor;
   if (sent && received) return "transfer";
   if (!otherSide || !(sent || received)) return null;
   switch (otherSide.ledger.kind) {
@@ -240,6 +255,8 @@ function typeOf(
       return received ? "income" : null;
     case "counterparty":
       return sent ? "given" : "received";
+    case "contributor":
+      return sent ? "given_back" : "chipped_in";
     case "account":
     case "opening_balance":
       return null;
@@ -247,8 +264,10 @@ function typeOf(
 }
 
 function matches(transaction: Transaction, filter: TransactionFilter): boolean {
-  const { spaceIds, accountIds, categoryIds, counterpartyIds, from, to, search } = filter;
-  const { from_account_id, to_account_id, category_id, counterparty_id } = transaction;
+  const { spaceIds, accountIds, categoryIds, counterpartyIds, contributorIds } = filter;
+  const { from, to, search } = filter;
+  const { from_account_id, to_account_id, category_id, counterparty_id, contributor_id } =
+    transaction;
   return (
     (!spaceIds || transaction.space_ids.some((id) => spaceIds.includes(id))) &&
     (!accountIds ||
@@ -256,6 +275,7 @@ function matches(transaction: Transaction, filter: TransactionFilter): boolean {
       (to_account_id !== null && accountIds.includes(to_account_id))) &&
     (!categoryIds || (category_id !== null && categoryIds.includes(category_id))) &&
     (!counterpartyIds || (counterparty_id !== null && counterpartyIds.includes(counterparty_id))) &&
+    (!contributorIds || (contributor_id !== null && contributorIds.includes(contributor_id))) &&
     (!from || transaction.date >= from) &&
     (!to || transaction.date <= to) &&
     (!search ||

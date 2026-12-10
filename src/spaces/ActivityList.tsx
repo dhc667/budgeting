@@ -120,34 +120,39 @@ function describeLedgerAccountChange(entry: Activity, actor: string, phrasing: P
     case "income":
       return describeCategoryChange(entry, actor, phrasing);
     case "counterparty":
-      return describeCounterpartyChange(entry, actor, phrasing);
+    case "contributor":
+      return describePersonChange(kind, entry, actor, phrasing);
     case "opening_balance":
     case undefined:
       return [];
   }
 }
 
-function describeCounterpartyChange(entry: Activity, actor: string, { t }: Phrasing): string[] {
+function describePersonChange(
+  kind: "counterparty" | "contributor",
+  entry: Activity,
+  actor: string,
+  { t }: Phrasing,
+): string[] {
   const name = stringAt(entry.new ?? entry.old, "name");
   switch (entry.action) {
     case "insert":
-      return [t("activity.counterparty.added", { actor, name })];
+      return [t(`activity.${kind}.added`, { actor, name })];
     case "delete":
-      return [t("activity.counterparty.deleted", { actor, name })];
+      return [t(`activity.${kind}.deleted`, { actor, name })];
     case "restore":
       return [];
     case "update": {
       const lines: string[] = [];
       if (hasChanged(entry, "name"))
         lines.push(
-          t("activity.counterparty.renamed", {
+          t(`activity.${kind}.renamed`, {
             actor,
             from: stringAt(entry.old, "name"),
             to: name,
           }),
         );
-      if (hasChanged(entry, "color"))
-        lines.push(t("activity.counterparty.recolored", { actor, name }));
+      if (hasChanged(entry, "color")) lines.push(t(`activity.${kind}.recolored`, { actor, name }));
       return lines;
     }
   }

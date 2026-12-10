@@ -40,25 +40,34 @@ export function draftOf(transaction: DraftSource, categories: Category[]): Trans
   const accountCurrency = leaves ? transaction.from_currency : transaction.to_currency;
   const debtExchanged =
     transaction.debt_currency !== null && transaction.debt_currency !== accountCurrency;
+  const paidByContributor = type === "paid_by";
   return {
     type,
     date: transaction.date,
     title: transaction.title ?? "",
     note: transaction.note ?? "",
-    accountId: (leaves ? transaction.from_account_id : transaction.to_account_id) ?? "",
-    amount: (leaves ? transaction.from_amount : transaction.to_amount) ?? 0,
+    accountId: leaves ? transaction.from_account_id : transaction.to_account_id,
+    amount:
+      (paidByContributor
+        ? transaction.contributor_amount
+        : leaves
+          ? transaction.from_amount
+          : transaction.to_amount) ?? 0,
     categoryId: transaction.category_id,
     toAccountId: type === "transfer" ? transaction.to_account_id : null,
     toAmount: type === "transfer" ? transaction.to_amount : null,
     counterpartyId: transaction.counterparty_id,
     debtCurrency: debtExchanged ? transaction.debt_currency : null,
     debtAmount: debtExchanged ? transaction.debt_amount : null,
+    contributorId: transaction.contributor_id,
+    paidIn: paidByContributor ? transaction.contributor_currency : null,
   };
 }
 
 // A draft may still hold what another type used; only what its own type uses is saved.
 function draftArgs(draft: TransactionDraft) {
   const otherSide = otherSideOf(draft.type);
+  const paidByContributor = draft.type === "paid_by";
   return {
     transaction_type: draft.type,
     transaction_date: draft.date,
@@ -71,6 +80,8 @@ function draftArgs(draft: TransactionDraft) {
     to_amount: toAmountOf(draft),
     counterparty: otherSide === "counterparty" ? draft.counterpartyId : null,
     debt_currency: otherSide === "counterparty" ? draft.debtCurrency : null,
+    contributor: usesContributor(draft.type) ? draft.contributorId : null,
+    paid_in: paidByContributor ? draft.paidIn : null,
   };
 }
 
@@ -83,18 +94,26 @@ function toAmountOf(draft: TransactionDraft): number | null {
     case "counterparty":
       return draft.debtCurrency === null ? null : draft.debtAmount;
     case "category":
+    case "contributor":
       return null;
   }
 }
 
 // Where the money comes from or goes to, besides the account the draft names. A forgiven debt also
-// goes to a built-in category, which the instance picks.
-export function otherSideOf(type: TransactionType): "category" | "toAccount" | "counterparty" {
+// goes to a built-in category, which the instance picks. What a contributor paid names a contributor
+// in place of the account.
+export function otherSideOf(
+  type: TransactionType,
+): "category" | "toAccount" | "counterparty" | "contributor" {
   switch (type) {
     case "expense":
     case "refund":
     case "income":
+    case "paid_by":
       return "category";
+    case "chipped_in":
+    case "given_back":
+      return "contributor";
     case "transfer":
       return "toAccount";
     case "given":
@@ -105,18 +124,40 @@ export function otherSideOf(type: TransactionType): "category" | "toAccount" | "
   }
 }
 
-// A forgiven debt both reaches and leaves its account, by the same amount.
+export function usesContributor(type: TransactionType): boolean {
+  switch (type) {
+    case "chipped_in":
+    case "paid_by":
+    case "given_back":
+      return true;
+    case "expense":
+    case "refund":
+    case "income":
+    case "transfer":
+    case "given":
+    case "received":
+    case "forgave":
+    case "forgiven":
+      return false;
+  }
+}
+
+// A forgiven debt both reaches and leaves its account, by the same amount. What a contributor paid
+// has no account.
 function leavesAccount(type: TransactionType): boolean {
   switch (type) {
     case "expense":
     case "transfer":
     case "given":
     case "forgave":
+    case "given_back":
       return true;
     case "refund":
     case "income":
     case "received":
     case "forgiven":
+    case "chipped_in":
+    case "paid_by":
       return false;
   }
 }
@@ -149,6 +190,9 @@ type DraftSource = Pick<
   | "debt_currency"
   | "from_currency"
   | "to_currency"
+  | "contributor_id"
+  | "contributor_amount"
+  | "contributor_currency"
 >;
 
 type Category = Pick<Database["public"]["Views"]["categories"]["Row"], "id" | "kind">;
@@ -156,13 +200,21 @@ type Category = Pick<Database["public"]["Views"]["categories"]["Row"], "id" | "k
 export type TransactionType = Database["public"]["Enums"]["transaction_type"];
 
 // Amounts in minor units of the account they leave or reach, always above zero. A debt in another
-// currency than the account's has its own amount, in minor units of that currency.
+// currency than the account's has its own amount, in minor units of that currency. What a
+// contributor paid has no account, so `accountId` is empty and the amount is in `paidIn`.
+// Repeating transactions have no contributor, so their draft always names an account.
+export type AccountDraft = TransactionDraft & { accountId: string };
+
+export function withAccount(draft: TransactionDraft): AccountDraft | null {
+  return draft.accountId === null ? null : { ...draft, accountId: draft.accountId };
+}
+
 export type TransactionDraft = {
   type: TransactionType;
   date: string;
   title: string;
   note: string;
-  accountId: string;
+  accountId: string | null;
   amount: number;
   categoryId: string | null;
   toAccountId: string | null;
@@ -170,4 +222,6 @@ export type TransactionDraft = {
   counterpartyId: string | null;
   debtCurrency: string | null;
   debtAmount: number | null;
+  contributorId: string | null;
+  paidIn: string | null;
 };

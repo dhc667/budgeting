@@ -1,7 +1,7 @@
 import { useSupabase } from "../instance/instance-context";
 import type { Database } from "../supabase/database";
 import { useCopyMutation, useCopyQuery } from "../sync/copy-query";
-import type { TransactionDraft } from "../transactions/transaction-writes";
+import type { AccountDraft } from "../transactions/transaction-writes";
 import { readRecurringHistory, readRecurringTransactions } from "./read-recurring";
 import type { Schedule } from "./schedule";
 
@@ -102,7 +102,7 @@ export function useSkipUpcoming() {
 }
 
 // A draft may still hold what another type used; only what its own type uses is saved.
-function templateArgs(draft: Omit<TransactionDraft, "date">) {
+function templateArgs(draft: Omit<AccountDraft, "date">) {
   const isTransfer = draft.type === "transfer";
   return {
     transaction_type: draft.type,
@@ -143,7 +143,7 @@ export type Upcoming = { rule: RecurringTransaction; occurrence: number; due: st
 // Amounts in minor units, like a draft's.
 type Recording = Upcoming & { date: string; amount: number; toAmount: number | null };
 
-type RuleEdit = { draft: TransactionDraft; schedule: Schedule; restart: boolean };
+type RuleEdit = { draft: AccountDraft; schedule: Schedule; restart: boolean };
 
 // The draft's date is where the schedule starts.
-type NewRecurring = { draft: TransactionDraft; schedule: Schedule; recordFirst: boolean };
+type NewRecurring = { draft: AccountDraft; schedule: Schedule; recordFirst: boolean };

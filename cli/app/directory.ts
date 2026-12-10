@@ -13,15 +13,15 @@ export async function signedInDirectory(envPath: string) {
 
 // Everything a flag can name, read once per command: a family's whole set is small.
 export async function loadDirectory(supabase: AppSupabase, userId: string): Promise<Directory> {
-  const [spaces, accounts, categories, counterparties, currencies] = await Promise.all([
+  const [spaces, accounts, categories, outsiders, currencies] = await Promise.all([
     dataOf(supabase.from("spaces").select("id, name, private_owner").order("created_at")),
     dataOf(supabase.from("accounts").select(accountColumns).order("position")),
     dataOf(supabase.from("categories").select(categoryColumns).order("kind").order("name")),
     dataOf(
       supabase
         .from("ledger_accounts")
-        .select("id, space_id, name, color")
-        .eq("kind", "counterparty")
+        .select("id, space_id, kind, name, color")
+        .in("kind", ["counterparty", "contributor"])
         .order("name"),
     ),
     dataOf(supabase.from("currencies").select("code, decimals")),
@@ -34,10 +34,24 @@ export async function loadDirectory(supabase: AppSupabase, userId: string): Prom
     })),
     accounts,
     categories,
-    counterparties.flatMap(({ id, space_id, name, color }) =>
-      name !== null && color !== null ? [{ id, space_id, name, color }] : [],
-    ),
+    outsidersOf(outsiders, "counterparty"),
+    outsidersOf(outsiders, "contributor"),
     new Map(currencies.map(({ code, decimals }) => [code, decimals])),
+  );
+}
+
+function outsidersOf(
+  rows: {
+    id: string;
+    space_id: string;
+    kind: Enums<"ledger_account_kind">;
+    name: string | null;
+    color: Enums<"color"> | null;
+  }[],
+  kind: "counterparty" | "contributor",
+): Outsider[] {
+  return rows.flatMap(({ id, space_id, name, color, ...row }) =>
+    row.kind === kind && name !== null && color !== null ? [{ id, space_id, name, color }] : [],
   );
 }
 
@@ -46,6 +60,7 @@ export class Directory {
   readonly accounts: Account[];
   readonly categories: Category[];
   readonly counterparties: Counterparty[];
+  readonly contributors: Contributor[];
   private readonly decimalsByCurrency: Map<string, number>;
 
   constructor(
@@ -53,12 +68,14 @@ export class Directory {
     accounts: Account[],
     categories: Category[],
     counterparties: Counterparty[],
+    contributors: Contributor[],
     decimalsByCurrency: Map<string, number>,
   ) {
     this.spaces = spaces;
     this.accounts = accounts;
     this.categories = categories;
     this.counterparties = counterparties;
+    this.contributors = contributors;
     this.decimalsByCurrency = decimalsByCurrency;
   }
 
@@ -125,6 +142,15 @@ export class Directory {
     });
   }
 
+  contributor(text: string, flag: string, where: { spaceId?: string } = {}): Contributor {
+    const candidates = this.contributors.filter(
+      ({ space_id }) => where.spaceId === undefined || space_id === where.spaceId,
+    );
+    return pick(flag, candidates, text, (contributor) => [contributor.name], {
+      describe: (contributor) => this.described(contributor.name, contributor),
+    });
+  }
+
   spaceName(id: string | null): string | null {
     return this.spaces.find((space) => space.id === id)?.name ?? null;
   }
@@ -145,6 +171,10 @@ export class Directory {
     return this.counterparties.find((counterparty) => counterparty.id === id)?.name ?? null;
   }
 
+  contributorName(id: string | null): string | null {
+    return this.contributors.find((contributor) => contributor.id === id)?.name ?? null;
+  }
+
   decimals(currency: string): number {
     const decimals = this.decimalsByCurrency.get(currency);
     if (decimals === undefined) fail(`No currency ${currency}.`);
@@ -157,6 +187,7 @@ export class Directory {
       ...this.accounts.map((account) => account.id),
       ...this.categories.map((category) => category.id),
       ...this.counterparties.map((counterparty) => counterparty.id),
+      ...this.contributors.map((contributor) => contributor.id),
       ...others,
     ]);
   }
@@ -258,4 +289,8 @@ export type Category = Pick<
 
 export type CategoryKind = Category["kind"];
 
-export type Counterparty = { id: string; space_id: string; name: string; color: Enums<"color"> };
+type Outsider = { id: string; space_id: string; name: string; color: Enums<"color"> };
+
+export type Counterparty = Outsider;
+
+export type Contributor = Outsider;

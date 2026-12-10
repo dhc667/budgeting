@@ -1,6 +1,7 @@
 import { fail, messageOf } from "./fail.ts";
 import { accountCommands } from "./app/accounts.ts";
 import { categoryCommands } from "./app/categories.ts";
+import { contributorCommands } from "./app/contributors.ts";
 import { counterpartyCommands } from "./app/counterparties.ts";
 import type { Commands } from "./app/command.ts";
 import { receiptCommands } from "./app/receipts.ts";
@@ -14,13 +15,13 @@ Uses the app as the signed-in user: the same rules apply as on their phone, and 
 see or change, neither can these commands. Dates are like 2026-10-18 and default to today.
 
 Naming things:
-  Wherever a space, account, category or counterparty goes, give its name or its id. Names match
+  Wherever a space, account, category, counterparty or contributor goes, give its name or its id. Names match
   whatever their case or spacing. A category goes by its path, Food/Necessary; a bare name is a
   top-level one. --space private is your private space. An id can be cut short to any start of
   it 8 characters or longer, as lists show it; transactions go by id alone. A name or id that
   could mean more than one thing is refused, with the candidates listed.
-  On a transaction, --category and --counterparty are looked up in its account's space, and
-  accounts in all your spaces, since a transfer can cross them.
+  On a transaction, --category, --counterparty and --contributor are looked up in its account's
+  space, and accounts in all your spaces, since a transfer can cross them.
 
 Amounts:
   In whole units of their currency, as people write them: --amount 3477.23, and 1250 is 1250.00.
@@ -73,20 +74,30 @@ Counterparties: whoever money is lent to or borrowed from (--space defaults to y
   counterparties update <counterparty> [--name ...] [--color ...]
   counterparties delete <counterparty>         Only one that no transaction uses
 
+Contributors: family who share a shared space's money without using the app:
+  contributors list [--space <space>]          With what each has put in per currency
+  contributors add --space <space> --name <name> [--color <color>]
+  contributors update <contributor> [--name ...] [--color ...]
+  contributors delete <contributor>            Only one that no transaction uses
+
 Transactions:
   transactions list [--space <space>] [--account <account>] [--category <category>]
-      [--counterparty <counterparty>] [--from <date>] [--to <date>] [--search <text>]
-      [--limit <n>]
+      [--counterparty <counterparty>] [--contributor <contributor>] [--from <date>] [--to <date>]
+      [--search <text>] [--limit <n>]
   transactions show <transaction>
-  transactions add --type expense|refund|income|transfer|given|received|forgave|forgiven
+  transactions add --type expense|refund|income|transfer|given|received|forgave|forgiven|
+      chipped_in|paid_by|given_back
       --account <account> --amount <amount> [--category <category>] [--to-account <account>]
       [--to-amount <amount>] [--counterparty <counterparty>]
-      [--debt-currency <code> --debt-amount <amount>] [--date <date>] [--title <text>]
-      [--note <text>]
+      [--debt-currency <code> --debt-amount <amount>] [--contributor <contributor>]
+      [--paid-in <code>] [--date <date>] [--title <text>] [--note <text>]
       given and received may move a debt in another currency than the account's: --debt-amount
       is what they changed in it, in that currency
       forgave and forgiven settle a debt without money moving: the amount counts as spending
       from the account, or income to it, in a built-in category
+      chipped_in and given_back move money between the account and --contributor; paid_by is
+      spending --contributor paid themselves, with no --account: --amount is in --paid-in, and
+      --category is looked up in the contributor's space
   transactions add-batch <file.json> [--dry-run] [--allow-duplicates]
       Expenses, refunds and income from a JSON array of { type, date, account, amount, category,
       title, note? }. Checks every row before saving any, and prints each, with the balances it
@@ -116,6 +127,7 @@ const commands: Commands = {
   ...accountCommands,
   ...categoryCommands,
   ...counterpartyCommands,
+  ...contributorCommands,
   ...transactionCommands,
   ...receiptCommands,
 };

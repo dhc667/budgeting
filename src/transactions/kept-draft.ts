@@ -23,7 +23,7 @@ function anythingTyped({ title, note, amount }: TransactionDraft): boolean {
   return title.trim() !== "" || note.trim() !== "" || amount > 0;
 }
 
-function parseDraft(stored: string | null): TransactionDraft | null {
+export function parseDraft(stored: string | null): TransactionDraft | null {
   try {
     const parsed = draftSchema.safeParse(JSON.parse(stored ?? "null"));
     return parsed.success ? parsed.data : null;
@@ -37,7 +37,10 @@ const draftSchema = z.object({
   date: z.string(),
   title: z.string(),
   note: z.string(),
-  accountId: z.string(),
+  accountId: z.pipe(
+    z.nullable(z.string()),
+    z.transform((id) => (id === "" ? null : id)),
+  ),
   amount: z.number(),
   categoryId: z.nullable(z.string()),
   toAccountId: z.nullable(z.string()),
@@ -45,4 +48,7 @@ const draftSchema = z.object({
   counterpartyId: z.nullable(z.string()),
   debtCurrency: z.nullable(z.string()),
   debtAmount: z.nullable(z.number()),
+  // Defaulted, so that a draft kept before contributors existed still comes back.
+  contributorId: z._default(z.nullable(z.string()), null),
+  paidIn: z._default(z.nullable(z.string()), null),
 });

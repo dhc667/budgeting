@@ -337,8 +337,8 @@ describe("forms", () => {
     it("offer a new transaction only that space's accounts", async () => {
       await openNewTransaction();
 
-      expect(picked("Account")).toBe("Joint");
-      await user.click(screen.getByRole("combobox", { name: "Account" }));
+      expect(picked("Paid from")).toBe("Joint");
+      await user.click(screen.getByRole("combobox", { name: "Paid from" }));
       expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
         expect.stringMatching(/^Joint/),
       ]);
@@ -383,7 +383,7 @@ describe("forms", () => {
 
     await hideSpace("Private");
 
-    expect(picked("Account")).toBe("Wallet");
+    expect(picked("Paid from")).toBe("Wallet");
   });
 
   it("give or take money from a counterparty's own space, even if the picker hides it", async () => {
