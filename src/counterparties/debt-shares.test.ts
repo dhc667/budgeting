@@ -186,6 +186,9 @@ function transaction(date: string, type: Transaction["type"]): Transaction {
     counterparty_id: "dad",
     debt_amount: null,
     debt_currency: null,
+    contributor_id: null,
+    contributor_amount: null,
+    contributor_currency: null,
     space_ids: ["space-1"],
     search_text: "",
   };

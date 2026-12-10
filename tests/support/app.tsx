@@ -118,11 +118,17 @@ export async function recordTransaction({
   if (type === "Refund") await user.click(screen.getByLabelText(/Refund/));
   else if (type) await user.click(screen.getByRole("tab", { name: type }));
   await user.type(screen.getByLabelText("Amount"), amount);
-  if (account) await choose(type === "Transfer" ? "From" : "Account", account);
+  if (account) await choose(accountPicker(type), account);
   if (to) await choose("To", to);
   if (category) await choose("Category", category);
   await user.click(screen.getByRole("button", { name: "Add transaction" }));
   await screen.findByRole("heading", { name: "Transactions", level: 1 });
+}
+
+function accountPicker(type: NewTransaction["type"]): string {
+  if (type === "Transfer") return "From";
+  if (type === undefined || type === "Expense") return "Paid from";
+  return "Account";
 }
 
 type NewDebt = {

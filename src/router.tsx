@@ -13,6 +13,8 @@ import { CategoryHistoryScreen } from "./categories/CategoryHistoryScreen";
 import { CategoryScreen } from "./categories/CategoryScreen";
 import { CategoryTransactionsScreen } from "./categories/CategoryTransactionsScreen";
 import { NewCategoryScreen } from "./categories/NewCategoryScreen";
+import { ContributorScreen } from "./contributors/ContributorScreen";
+import { NewContributorScreen } from "./contributors/NewContributorScreen";
 import { CounterpartyScreen } from "./counterparties/CounterpartyScreen";
 import { ForgiveScreen } from "./counterparties/ForgiveScreen";
 import { NewCounterpartyScreen } from "./counterparties/NewCounterpartyScreen";
@@ -76,6 +78,11 @@ export function createAppRouter() {
                           path: "spaces/:spaceId/categories/new",
                           element: <NewCategoryScreen />,
                         },
+                        {
+                          path: "spaces/:spaceId/contributors/new",
+                          element: <NewContributorScreen />,
+                        },
+                        { path: "contributors/:contributorId", element: <ContributorScreen /> },
                         { path: "categories/:categoryId", element: <CategoryScreen /> },
                         {
                           path: "categories/:categoryId/transactions",

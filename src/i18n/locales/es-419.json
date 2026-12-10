@@ -306,7 +306,10 @@
       "received": "{{amount}} recibidos en “{{account}}” de “{{counterparty}}”, el {{date}}",
       "receivedExchanged": "{{amount}} recibidos en “{{account}}” de “{{counterparty}}”, por {{debt}} de la deuda, el {{date}}",
       "forgave": "{{amount}} que debía “{{counterparty}}” perdonados, a través de “{{account}}”, el {{date}}",
-      "forgiven": "{{amount}} que se le debían a “{{counterparty}}” perdonados, a través de “{{account}}”, el {{date}}"
+      "forgiven": "{{amount}} que se le debían a “{{counterparty}}” perdonados, a través de “{{account}}”, el {{date}}",
+      "chippedIn": "{{amount}} aportados por “{{contributor}}” a “{{account}}”, el {{date}}",
+      "givenBack": "{{amount}} devueltos desde “{{account}}” a “{{contributor}}”, el {{date}}",
+      "paidBy": "{{amount}} pagados por “{{contributor}}” en “{{category}}”, el {{date}}"
     },
     "recurring": {
       "created": "{{actor}} creó el movimiento recurrente “{{label}}”",
@@ -331,6 +334,12 @@
       "renamed": "{{actor}} cambió el nombre de la contraparte “{{from}}” a “{{to}}”",
       "recolored": "{{actor}} cambió el color de “{{name}}”",
       "deleted": "{{actor}} eliminó la contraparte “{{name}}”"
+    },
+    "contributor": {
+      "added": "{{actor}} agregó el aportante “{{name}}”",
+      "renamed": "{{actor}} cambió el nombre del aportante “{{from}}” a “{{to}}”",
+      "recolored": "{{actor}} cambió el color de “{{name}}”",
+      "deleted": "{{actor}} eliminó el aportante “{{name}}”"
     }
   },
   "accounts": {
@@ -511,9 +520,12 @@
       "refundHint": "Dinero que vuelve de una compra. Reduce lo gastado en la categoría.",
       "amount": "Monto",
       "account": "Cuenta",
+      "paidFrom": "Pagado con",
       "from": "Desde",
       "to": "Hacia",
       "chooseAccount": "Elige una cuenta",
+      "contributors": "Aportantes",
+      "contributorsIn": "Aportantes en {{space}}",
       "category": "Categoría",
       "chooseCategory": "Elige una categoría",
       "amountReceived": "Monto recibido",
@@ -546,7 +558,8 @@
       "forgaveHint": "Ya no me lo debe",
       "forgiven": "Me perdonaron",
       "forgivenHint": "Ya no lo debo",
-      "wholeDebt": "Todo lo que se debe: {{amount}} {{currency}}"
+      "wholeDebt": "Todo lo que se debe: {{amount}} {{currency}}",
+      "paidIn": "Pagado en"
     },
     "oneSided": {
       "toAnotherSpace": "De “{{account}}” a otro espacio",
@@ -569,7 +582,8 @@
       "categoryDeleted": "No se pudo restaurar: se eliminó su categoría.",
       "counterpartyDeleted": "No se pudo restaurar: se eliminó su contraparte.",
       "refused": "No se pudo restaurar. Recarga e inténtalo de nuevo.",
-      "failed": "No se pudo restaurar. Revisa tu conexión e inténtalo de nuevo."
+      "failed": "No se pudo restaurar. Revisa tu conexión e inténtalo de nuevo.",
+      "contributorDeleted": "No se pudo restaurar: se eliminó su aportante."
     },
     "errors": {
       "amount": "Ingresa un monto mayor que cero, como {{example}}.",
@@ -581,7 +595,8 @@
       "deleteFailed": "No se pudo eliminar este movimiento. Revisa tu conexión e inténtalo de nuevo.",
       "loadFailed": "No se pudieron cargar los movimientos. Revisa tu conexión e inténtalo de nuevo.",
       "counterparty": "Elige a quién fue el dinero o de quién vino."
-    }
+    },
+    "paidByName": "Lo pagó {{name}}"
   },
   "colors": {
     "red": "Rojo",
@@ -800,6 +815,8 @@
       "noAccounts": "Ninguna cuenta",
       "someAccounts_one": "{{count}} cuenta",
       "someAccounts_other": "{{count}} cuentas",
+      "someContributors_one": "{{count}} aportante",
+      "someContributors_other": "{{count}} aportantes",
       "carryOver": "Arrastrar saldos",
       "carryUnspent": "Arrastrar lo que no se gastó",
       "carryUnspentHint": "Lo que sobra sube el límite del período siguiente.",
@@ -892,6 +909,44 @@
         "nothing": "Ingresa un monto para perdonar.",
         "saveFailed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo."
       }
+    }
+  },
+  "contributors": {
+    "title": "Aportantes",
+    "explained": "Familia que comparte el dinero de este espacio sin usar la app. Registra lo que aportan, lo que pagan de su bolsillo y lo que se les devuelve.",
+    "add": "Agregar un aportante",
+    "details": "Aportante",
+    "new": {
+      "title": "Nuevo aportante",
+      "submit": "Agregar aportante"
+    },
+    "form": {
+      "name": "Nombre",
+      "nameHint": "Alguien de la familia que no usa la app.",
+      "save": "Guardar",
+      "saved": "Guardado."
+    },
+    "errors": {
+      "nameBlank": "El nombre de un aportante no puede quedar vacío.",
+      "saveFailed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.",
+      "deleteFailed": "No se pudo eliminar este aportante. Revisa tu conexión e inténtalo de nuevo.",
+      "nameTaken": "Este espacio ya tiene un aportante llamado {{name}}."
+    },
+    "nothingYet": "Todavía no ha aportado nada.",
+    "putInTitle": "Aportado",
+    "putIn": "Aportó {{amount}}",
+    "breakdown": "aportó {{chippedIn}}, pagó {{paid}}, se le devolvió {{givenBack}}",
+    "chipIn": "{{name}} aportó",
+    "pay": "{{name}} pagó algo",
+    "giveBack": "Le devolví dinero a {{name}}",
+    "noTransactions": "Todavía no hay nada aportado, pagado ni devuelto.",
+    "notFound": "Este aportante no existe, o está en un espacio del que no eres miembro.",
+    "delete": {
+      "title": "Eliminar aportante",
+      "hasTransactions": "Este aportante tiene transacciones, así que no se puede eliminar.",
+      "submit": "Eliminar aportante",
+      "confirm": "Eliminar",
+      "confirmTitle": "¿Eliminar {{name}}?"
     }
   },
   "money": {

@@ -1,13 +1,7 @@
 import { HandCoins } from "lucide-react";
-import { type Color, swatchClass } from "../colors/colors";
+import type { Color } from "../colors/colors";
+import { RoundIcon } from "../ui/RoundIcon";
 
 export function CounterpartyIcon({ color }: { color: Color }) {
-  return (
-    <span
-      aria-hidden
-      className={`flex size-8 shrink-0 items-center justify-center rounded-full text-white ${swatchClass[color]}`}
-    >
-      <HandCoins className="size-4" />
-    </span>
-  );
+  return <RoundIcon color={color} icon={HandCoins} />;
 }

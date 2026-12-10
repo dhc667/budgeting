@@ -41,11 +41,11 @@ export type Database = Omit<Generated, "public"> & {
       delete_category: WithNullableArgs<GeneratedFunctions["delete_category"], "move_to">;
       add_transaction: WithNullableArgs<
         GeneratedFunctions["add_transaction"],
-        TransactionDetail | "counterparty" | "debt_currency"
+        TransactionDetail | "account" | "counterparty" | "debt_currency" | "contributor" | "paid_in"
       >;
       update_transaction: WithNullableArgs<
         GeneratedFunctions["update_transaction"],
-        TransactionDetail | "counterparty" | "debt_currency"
+        TransactionDetail | "account" | "counterparty" | "debt_currency" | "contributor" | "paid_in"
       >;
       create_recurring_transaction: WithNullableArgs<
         GeneratedFunctions["create_recurring_transaction"],
@@ -113,7 +113,10 @@ type TransactionSide =
   | "category_id"
   | "counterparty_id"
   | "debt_amount"
-  | "debt_currency";
+  | "debt_currency"
+  | "contributor_id"
+  | "contributor_amount"
+  | "contributor_currency";
 
 type TransactionDetail = "title" | "note" | "category" | "to_account" | "to_amount";
 

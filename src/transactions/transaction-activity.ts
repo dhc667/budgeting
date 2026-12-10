@@ -103,17 +103,55 @@ function snapshotLabel(snapshot: Snapshot, t: TFunction): string {
     ({ account_kind }) => account_kind === "counterparty",
   );
   const category = snapshot.postings.find(({ account_kind }) => isCategoryKind(account_kind));
+  const contributor = snapshot.postings.find(({ account_kind }) => account_kind === "contributor");
   return (
     snapshot.title ??
     counterparty?.account_name ??
     category?.account_name ??
+    contributor?.account_name ??
     t("transactions.transfer")
   );
 }
 
+function summarize(snapshot: Snapshot, phrasing: Phrasing): string {
+  switch (snapshot.type) {
+    case "paid_by":
+      return summarizePaidBy(snapshot, phrasing);
+    case "expense":
+    case "refund":
+    case "income":
+    case "given":
+    case "received":
+    case "forgave":
+    case "forgiven":
+    case "chipped_in":
+    case "given_back":
+    case "transfer":
+      return summarizeMovement(snapshot, snapshot.type, phrasing);
+    case null:
+      return "";
+  }
+}
+
+function summarizePaidBy(snapshot: Snapshot, { t, money, day }: Phrasing): string {
+  const contributor = snapshot.postings.find(({ account_kind }) => account_kind === "contributor");
+  if (!contributor) return "";
+  const category = snapshot.postings.find(({ account_kind }) => isCategoryKind(account_kind));
+  return t("activity.transaction.paidBy", {
+    amount: money(Math.abs(contributor.amount), contributor.currency),
+    contributor: contributor.account_name,
+    category: category?.account_name ?? "",
+    date: day(snapshot.date),
+  });
+}
+
 // What a space's members saw of a transaction: only their own side of a transfer from or to
 // another space.
-function summarize(snapshot: Snapshot, { t, money, day }: Phrasing): string {
+function summarizeMovement(
+  snapshot: Snapshot,
+  type: Exclude<Enums<"transaction_type">, "paid_by">,
+  { t, money, day }: Phrasing,
+): string {
   const accounts = snapshot.postings.filter(({ account_kind }) => account_kind === "account");
   const sent = accounts.find(({ amount }) => amount < 0);
   const received = accounts.find(({ amount }) => amount > 0);
@@ -121,10 +159,17 @@ function summarize(snapshot: Snapshot, { t, money, day }: Phrasing): string {
   const counterparty = snapshot.postings.find(
     ({ account_kind }) => account_kind === "counterparty",
   );
+  const contributor = snapshot.postings.find(({ account_kind }) => account_kind === "contributor");
   const amountOf = (posting: Posting) => money(Math.abs(posting.amount), posting.currency);
   const date = day(snapshot.date);
   const moved = sent ?? received;
   if (!moved) return "";
+  const withContributor = {
+    amount: amountOf(moved),
+    account: moved.account_name,
+    contributor: contributor?.account_name ?? "",
+    date,
+  };
   const withCategory = {
     amount: amountOf(moved),
     account: moved.account_name,
@@ -139,7 +184,7 @@ function summarize(snapshot: Snapshot, { t, money, day }: Phrasing): string {
     debt: counterparty ? amountOf(counterparty) : "",
     date,
   };
-  switch (snapshot.type) {
+  switch (type) {
     case "expense":
       return t("activity.transaction.expense", withCategory);
     case "refund":
@@ -158,6 +203,10 @@ function summarize(snapshot: Snapshot, { t, money, day }: Phrasing): string {
       return t("activity.transaction.forgave", withCounterparty);
     case "forgiven":
       return t("activity.transaction.forgiven", withCounterparty);
+    case "chipped_in":
+      return t("activity.transaction.chippedIn", withContributor);
+    case "given_back":
+      return t("activity.transaction.givenBack", withContributor);
     case "transfer":
       if (sent && received)
         return sent.currency === received.currency
@@ -185,8 +234,6 @@ function summarize(snapshot: Snapshot, { t, money, day }: Phrasing): string {
             to: moved.account_name,
             date,
           });
-    case null:
-      return "";
   }
 }
 

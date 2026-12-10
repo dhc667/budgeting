@@ -8,7 +8,7 @@ describe("a short id", () => {
       name: id,
       private: false,
     }));
-    const directory = new Directory(spaces, [], [], [], new Map());
+    const directory = new Directory(spaces, [], [], [], [], new Map());
 
     expect(spaces.map(({ id }) => directory.shortId(id))).toEqual([
       "012345678",

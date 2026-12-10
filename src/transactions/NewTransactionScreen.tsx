@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { type Account, openAccountsIn, useAccounts } from "../accounts/account-queries";
+import { useContributors } from "../contributors/contributor-queries";
+import type { Contributor } from "../contributors/read-contributors";
 import {
   useCounterparties,
   useCounterpartyTransactions,
@@ -23,6 +25,7 @@ export function NewTransactionScreen() {
   const navigate = useNavigate();
   const { data: accounts } = useAccounts();
   const { data: counterparties } = useCounterparties();
+  const { data: contributors } = useContributors();
   const [params] = useSearchParams();
   const { kept, keep, forget } = useKeptDraft(params.toString());
   const [resumed, setResumed] = useState(kept !== null);
@@ -32,16 +35,27 @@ export function NewTransactionScreen() {
   const createRecurring = useCreateRecurringTransaction();
   // One id for every attempt, so a retry after a lost reply can't save it twice.
   const [id] = useState(() => crypto.randomUUID());
-  if (!accounts || !counterparties || !transactions) return null;
+  if (!accounts || !counterparties || !contributors || !transactions) return null;
   const counterparty = counterparties.find(({ id }) => id === params.get("counterparty"));
+  const contributor = contributors.find(({ id }) => id === params.get("contributor"));
   const debts = counterparty ? debtShares(counterparty, transactions, accounts) : [];
-  const type = counterparty ? debtType(params.get("type")) : "expense";
-  const backTo = counterparty ? `/counterparties/${counterparty.id}` : "/transactions";
+  const type = counterparty
+    ? debtType(params.get("type"))
+    : contributor
+      ? contributionType(params.get("type"))
+      : "expense";
+  const backTo = counterparty
+    ? `/counterparties/${counterparty.id}`
+    : contributor
+      ? `/contributors/${contributor.id}`
+      : "/transactions";
+  const backPlace = counterparty?.name ?? contributor?.name ?? t("nav.transactions");
+  const keptSpaceId = counterparty?.space_id ?? contributor?.space_id;
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <BackLink to={backTo} place={counterparty ? counterparty.name : t("nav.transactions")} />
+        <BackLink to={backTo} place={backPlace} />
         <h1 className="text-2xl font-semibold">{t("transactions.new.title")}</h1>
       </header>
       {accounts.some(({ archived }) => !archived) ? (
@@ -69,7 +83,16 @@ export function NewTransactionScreen() {
                 date: localToday(),
                 title: "",
                 note: "",
-                accountId: accountFor(counterparty, type, accounts, debts, lastAccountId) ?? "",
+                accountId:
+                  (contributor
+                    ? accountIn(contributor, accounts, lastAccountId)
+                    : accountFor(
+                        counterparty,
+                        debtOrExpense(type),
+                        accounts,
+                        debts,
+                        lastAccountId,
+                      )) ?? "",
                 amount: 0,
                 categoryId: null,
                 toAccountId: null,
@@ -77,10 +100,12 @@ export function NewTransactionScreen() {
                 counterpartyId: counterparty?.id ?? null,
                 debtCurrency: null,
                 debtAmount: null,
+                contributorId: contributor?.id ?? null,
+                paidIn: null,
               }
             }
             keptAccountIds={[]}
-            keptSpaceIds={counterparty ? [counterparty.space_id] : []}
+            keptSpaceIds={keptSpaceId ? [keptSpaceId] : []}
             offersWholeDebt
             onChange={keep}
             submitLabel={t("transactions.new.submit")}
@@ -98,7 +123,7 @@ export function NewTransactionScreen() {
                   {
                     onSuccess: () => {
                       forget();
-                      remember(draft.accountId);
+                      if (draft.accountId !== null) remember(draft.accountId);
                       void navigate(backTo);
                     },
                   },
@@ -131,6 +156,24 @@ export function NewTransactionScreen() {
 
 function debtType(type: string | null): "given" | "received" {
   return type === "received" ? "received" : "given";
+}
+
+function contributionType(type: string | null): "chipped_in" | "paid_by" | "given_back" {
+  return type === "paid_by" || type === "given_back" ? type : "chipped_in";
+}
+
+function debtOrExpense(type: string): "given" | "received" | "expense" {
+  return type === "given" || type === "received" ? type : "expense";
+}
+
+// Money chipped in or given back stays in the contributor's space, so the account must be there too.
+function accountIn(
+  contributor: Contributor,
+  accounts: Account[],
+  lastAccountId: string | null,
+): string | null {
+  const inSpace = openAccountsIn(accounts, contributor.space_id).map(({ id }) => id);
+  return inSpace.find((id) => id === lastAccountId) ?? inSpace[0] ?? null;
 }
 
 // Money given or received stays in the counterparty's space, so the account must be there too.

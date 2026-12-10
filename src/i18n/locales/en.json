@@ -306,7 +306,10 @@
       "received": "{{amount}} received into “{{account}}” from “{{counterparty}}”, on {{date}}",
       "receivedExchanged": "{{amount}} received into “{{account}}” from “{{counterparty}}”, for {{debt}} of the debt, on {{date}}",
       "forgave": "{{amount}} owed by “{{counterparty}}” forgiven, through “{{account}}”, on {{date}}",
-      "forgiven": "{{amount}} owed to “{{counterparty}}” forgiven, through “{{account}}”, on {{date}}"
+      "forgiven": "{{amount}} owed to “{{counterparty}}” forgiven, through “{{account}}”, on {{date}}",
+      "chippedIn": "{{amount}} chipped in by “{{contributor}}” into “{{account}}”, on {{date}}",
+      "givenBack": "{{amount}} given back from “{{account}}” to “{{contributor}}”, on {{date}}",
+      "paidBy": "{{amount}} paid by “{{contributor}}” in “{{category}}”, on {{date}}"
     },
     "recurring": {
       "created": "{{actor}} created the recurring transaction “{{label}}”",
@@ -331,6 +334,12 @@
       "renamed": "{{actor}} renamed the counterparty “{{from}}” to “{{to}}”",
       "recolored": "{{actor}} changed the color of “{{name}}”",
       "deleted": "{{actor}} deleted the counterparty “{{name}}”"
+    },
+    "contributor": {
+      "added": "{{actor}} added the contributor “{{name}}”",
+      "renamed": "{{actor}} renamed the contributor “{{from}}” to “{{to}}”",
+      "recolored": "{{actor}} changed the color of “{{name}}”",
+      "deleted": "{{actor}} deleted the contributor “{{name}}”"
     }
   },
   "accounts": {
@@ -511,9 +520,12 @@
       "refundHint": "Money coming back from a purchase. It lowers what the category spent.",
       "amount": "Amount",
       "account": "Account",
+      "paidFrom": "Paid from",
       "from": "From",
       "to": "To",
       "chooseAccount": "Choose an account",
+      "contributors": "Contributors",
+      "contributorsIn": "Contributors in {{space}}",
       "category": "Category",
       "chooseCategory": "Choose a category",
       "amountReceived": "Amount received",
@@ -546,7 +558,8 @@
       "forgaveHint": "They don't owe it anymore",
       "forgiven": "I was forgiven",
       "forgivenHint": "I don't owe it anymore",
-      "wholeDebt": "All that's owed: {{amount}} {{currency}}"
+      "wholeDebt": "All that's owed: {{amount}} {{currency}}",
+      "paidIn": "Paid in"
     },
     "oneSided": {
       "toAnotherSpace": "From “{{account}}” to another space",
@@ -569,7 +582,8 @@
       "categoryDeleted": "Couldn't restore it: its category has been deleted.",
       "counterpartyDeleted": "Couldn't restore it: its counterparty has been deleted.",
       "refused": "Couldn't restore it. Reload and try again.",
-      "failed": "Couldn't restore it. Check your connection and try again."
+      "failed": "Couldn't restore it. Check your connection and try again.",
+      "contributorDeleted": "Couldn't restore it: its contributor has been deleted."
     },
     "errors": {
       "amount": "Enter an amount above zero, like {{example}}.",
@@ -581,7 +595,8 @@
       "deleteFailed": "Couldn't delete this transaction. Check your connection and try again.",
       "loadFailed": "Couldn't load transactions. Check your connection and try again.",
       "counterparty": "Choose who the money went to or came from."
-    }
+    },
+    "paidByName": "Paid by {{name}}"
   },
   "colors": {
     "red": "Red",
@@ -800,6 +815,8 @@
       "noAccounts": "No accounts",
       "someAccounts_one": "{{count}} account",
       "someAccounts_other": "{{count}} accounts",
+      "someContributors_one": "{{count}} contributor",
+      "someContributors_other": "{{count}} contributors",
       "carryOver": "Carry-over",
       "carryUnspent": "Carry unspent money over",
       "carryUnspentHint": "What's left raises the next period's limit.",
@@ -892,6 +909,44 @@
         "nothing": "Enter an amount to forgive.",
         "saveFailed": "Couldn't save. Check your connection and try again."
       }
+    }
+  },
+  "contributors": {
+    "title": "Contributors",
+    "explained": "Family who share this space's money without using the app. Record what they chip in, what they pay for themselves, and what's given back to them.",
+    "add": "Add a contributor",
+    "details": "Contributor",
+    "new": {
+      "title": "New contributor",
+      "submit": "Add contributor"
+    },
+    "form": {
+      "name": "Name",
+      "nameHint": "Someone in the family who doesn't use the app.",
+      "save": "Save",
+      "saved": "Saved."
+    },
+    "errors": {
+      "nameBlank": "A contributor's name can't be blank.",
+      "saveFailed": "Couldn't save. Check your connection and try again.",
+      "deleteFailed": "Couldn't delete this contributor. Check your connection and try again.",
+      "nameTaken": "This space already has a contributor named {{name}}."
+    },
+    "nothingYet": "Nothing put in yet.",
+    "putInTitle": "Put in",
+    "putIn": "Put in {{amount}}",
+    "breakdown": "chipped in {{chippedIn}}, paid {{paid}}, given back {{givenBack}}",
+    "chipIn": "{{name}} chipped in",
+    "pay": "{{name}} paid for something",
+    "giveBack": "Gave {{name}} money back",
+    "noTransactions": "Nothing chipped in, paid or given back yet.",
+    "notFound": "This contributor doesn't exist, or it's in a space you're not a member of.",
+    "delete": {
+      "title": "Delete contributor",
+      "hasTransactions": "This contributor has transactions, so it can't be deleted.",
+      "submit": "Delete contributor",
+      "confirm": "Delete",
+      "confirmTitle": "Delete {{name}}?"
     }
   },
   "money": {

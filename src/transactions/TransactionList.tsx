@@ -4,9 +4,8 @@ import { Link, useLocation } from "react-router";
 import { type Account, useAccounts } from "../accounts/account-queries";
 import { CategoryIcon } from "../categories/CategoryIcon";
 import { type Category, useCategories } from "../categories/category-queries";
+import { ContributorIcon } from "../contributors/ContributorIcon";
 import { CounterpartyIcon } from "../counterparties/CounterpartyIcon";
-import { useCounterparties } from "../counterparties/counterparty-queries";
-import type { Counterparty } from "../counterparties/read-counterparties";
 import { useFormat } from "../format/use-format";
 import { useMoney } from "../money/use-money";
 import { displayNameOf, useUsers } from "../profile/profile-queries";
@@ -18,11 +17,13 @@ import { ErrorText } from "../ui/ErrorText";
 import { openedFrom } from "./list-filters";
 import type { TransactionType } from "./transaction-writes";
 import {
+  type Outsiders,
   type SeenFrom,
   type ShownAmount,
   shownAmount,
   signedAmount,
   transactionLabel,
+  useOutsiders,
 } from "./transaction";
 import {
   type ListDay,
@@ -77,8 +78,8 @@ export function TransactionGroups({
   const { t } = useTranslation();
   const { data: accounts } = useAccounts();
   const { data: categories } = useCategories();
-  const { data: counterparties } = useCounterparties();
-  if (!accounts || !categories || !counterparties) return null;
+  const outsiders = useOutsiders();
+  if (!accounts || !categories || !outsiders) return null;
   if (transactions.length === 0) return <EmptyState>{empty ?? t("transactions.none")}</EmptyState>;
 
   return (
@@ -98,7 +99,7 @@ export function TransactionGroups({
                   transaction={transaction}
                   accounts={accounts}
                   categories={categories}
-                  counterparties={counterparties}
+                  outsiders={outsiders}
                   seenFrom={seenFrom}
                 />
               </li>
@@ -146,7 +147,7 @@ type TransactionRowProps = {
   transaction: Transaction;
   accounts: Account[];
   categories: Category[];
-  counterparties: Counterparty[];
+  outsiders: Outsiders;
   seenFrom: SeenFrom | undefined;
 };
 
@@ -154,7 +155,7 @@ function TransactionRow({
   transaction,
   accounts,
   categories,
-  counterparties,
+  outsiders,
   seenFrom,
 }: TransactionRowProps) {
   const { data: users = [] } = useUsers();
@@ -174,7 +175,7 @@ function TransactionRow({
         transaction={transaction}
         accounts={accounts}
         categories={categories}
-        counterparties={counterparties}
+        outsiders={outsiders}
         seenFrom={seenFrom}
         creator={shared ? displayNameOf(users, transaction.created_by) : null}
       />
@@ -186,7 +187,7 @@ type TransactionSummaryProps = {
   transaction: Transaction;
   accounts: Account[];
   categories: Category[];
-  counterparties: Counterparty[];
+  outsiders: Outsiders;
   seenFrom?: SeenFrom;
   creator?: string | null;
 };
@@ -195,30 +196,39 @@ export function TransactionSummary({
   transaction,
   accounts,
   categories,
-  counterparties,
+  outsiders,
   seenFrom,
   creator = null,
 }: TransactionSummaryProps) {
   const { t } = useTranslation();
   const money = useMoney();
   const category = categories.find(({ id }) => id === transaction.category_id);
-  const counterparty = counterparties.find(({ id }) => id === transaction.counterparty_id);
-  const otherSide = counterparty ?? category;
+  const counterparty = outsiders.counterparties.find(
+    ({ id }) => id === transaction.counterparty_id,
+  );
+  const contributor = outsiders.contributors.find(({ id }) => id === transaction.contributor_id);
+  const otherSide = counterparty ?? category ?? contributor;
   // A forgiven debt has both, and says which built-in category it went to.
   const forgiveness = counterparty && category ? category.name : null;
   const nameOf = (id: string | null) =>
     id === null
       ? t("transactions.anotherSpace")
       : (accounts.find((account) => account.id === id)?.name ?? "");
-  const where = otherSide
-    ? nameOf(transaction.from_account_id ?? transaction.to_account_id)
-    : `${nameOf(transaction.from_account_id)} → ${nameOf(transaction.to_account_id)}`;
+  const accountId = transaction.from_account_id ?? transaction.to_account_id;
+  // What a contributor paid has no account: it says who paid instead.
+  const where =
+    transaction.type === "paid_by"
+      ? t("transactions.paidByName", { name: contributor?.name ?? "" })
+      : otherSide
+        ? nameOf(accountId)
+        : `${nameOf(transaction.from_account_id)} → ${nameOf(transaction.to_account_id)}`;
   const amount = shownAmount(transaction, seenFrom);
 
   return (
     <>
       {counterparty && <CounterpartyIcon color={counterparty.color} />}
       {category && !counterparty && <CategoryIcon icon={category.icon} color={category.color} />}
+      {contributor && !category && <ContributorIcon color={contributor.color} />}
       {!otherSide && (
         <span
           aria-hidden
@@ -229,7 +239,7 @@ export function TransactionSummary({
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">
-          {transactionLabel(transaction, categories, counterparties, t)}
+          {transactionLabel(transaction, { categories, ...outsiders }, t)}
         </span>
         <span className="truncate text-sm text-zinc-500">
           {[
@@ -269,11 +279,14 @@ function plusSign(direction: ShownAmount["direction"]): string {
   }
 }
 
-// Money lent or paid back is gray, like a transfer: neither earned nor spent.
+// Money lent or paid back is gray, like a transfer: neither earned nor spent. So is money chipped in
+// by a contributor or given back to one.
 function amountClassOf(type: TransactionType | null, { direction }: ShownAmount): string {
   switch (type) {
     case "given":
     case "received":
+    case "chipped_in":
+    case "given_back":
       return amountClass.between;
     case "expense":
     case "refund":
@@ -281,6 +294,7 @@ function amountClassOf(type: TransactionType | null, { direction }: ShownAmount)
     case "transfer":
     case "forgave":
     case "forgiven":
+    case "paid_by":
     case null:
       return amountClass[direction];
   }

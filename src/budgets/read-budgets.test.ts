@@ -12,6 +12,32 @@ type Posting = RowOf<"postings">;
 type Budget = RowOf<"budgets">;
 
 describe("budget spending", () => {
+  it("counts what a listed contributor paid, and not what an unlisted one did", () => {
+    const spending = readBudgetSpending(
+      rows({
+        budget: budget({ account_ids: ["mom"] }),
+        txs: [tx("a"), tx("b"), tx("c")],
+        postings: [
+          ...pay("a", mom, food, 100),
+          ...pay("b", dad, food, 900),
+          ...pay("c", bank, food, 50),
+        ],
+      }),
+      "budget",
+    );
+
+    expect(spending).toEqual([{ spent_on: "2026-01-01", currency: "USD", amount: 100 }]);
+  });
+
+  it("counts what a contributor paid when it covers every account", () => {
+    const spending = readBudgetSpending(
+      rows({ txs: [tx("a")], postings: pay("a", dad, food, 900) }),
+      "budget",
+    );
+
+    expect(spending).toEqual([{ spent_on: "2026-01-01", currency: "USD", amount: 900 }]);
+  });
+
   it("sums what was spent per day and currency, oldest first", () => {
     const spending = readBudgetSpending(
       rows({
@@ -246,6 +272,8 @@ const ledger = (id: string, kind: Ledger["kind"], overrides: Partial<Ledger> = {
 });
 const bank = ledger("bank", "account");
 const savings = ledger("savings", "account");
+const mom = ledger("mom", "contributor");
+const dad = ledger("dad", "contributor");
 const food = ledger("food", "expense");
 const snacks = ledger("snacks", "expense", { parent_id: "food" });
 const rent = ledger("rent", "expense");
@@ -285,7 +313,7 @@ function rows({
 }) {
   return {
     budgets: keyed([own]),
-    ledger_accounts: keyed([bank, savings, food, snacks, rent, abroad]),
+    ledger_accounts: keyed([bank, savings, mom, dad, food, snacks, rent, abroad]),
     transactions: keyed(txs),
     postings: keyed(postings),
     budget_exclusions: new Map(

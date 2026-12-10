@@ -96,6 +96,44 @@ describe("reading a transaction", () => {
     expect(wasForgiven).toMatchObject({ type: "forgiven", counterparty_id: "charlie" });
   });
 
+  it("is money chipped in or given back when it moves between an account and a contributor", () => {
+    const chippedIn = readTransaction(
+      rows({ ledgers: [bank, mom], txs: [tx("in")], postings: pay("in", mom, bank, 2_000) }),
+      "in",
+    );
+    const givenBack = readTransaction(
+      rows({ ledgers: [bank, mom], txs: [tx("back")], postings: pay("back", bank, mom, 500) }),
+      "back",
+    );
+
+    expect(chippedIn).toMatchObject({
+      type: "chipped_in",
+      to_account_id: "bank",
+      to_amount: 2_000,
+      contributor_id: "mom",
+      contributor_amount: 2_000,
+      contributor_currency: "USD",
+    });
+    expect(givenBack).toMatchObject({ type: "given_back", from_account_id: "bank" });
+  });
+
+  it("is what a contributor paid when it goes from them straight to an expense category", () => {
+    const transaction = readTransaction(
+      rows({ ledgers: [food, mom], txs: [tx("shop")], postings: pay("shop", mom, food, 1_200) }),
+      "shop",
+    );
+
+    expect(transaction).toMatchObject({
+      type: "paid_by",
+      one_sided: false,
+      from_account_id: null,
+      to_account_id: null,
+      category_id: "food",
+      contributor_id: "mom",
+      contributor_amount: 1_200,
+    });
+  });
+
   it("is a one-sided transfer when only one of its postings is visible", () => {
     const sentOnly = readTransaction(
       rows({ txs: [tx("move")], postings: [post("move", bank, -700)] }),
@@ -237,6 +275,22 @@ describe("a page of the list", () => {
         ],
       },
       { day: "2026-02-01", count: 1, flows: [{ currency: "USD", net: -100 }] },
+    ]);
+  });
+
+  it("counts what a contributor paid as spent, but not what they chipped in or got back", () => {
+    const withContributor = rows({
+      ledgers: [bank, food, mom],
+      txs: [tx("in"), tx("shop"), tx("back")],
+      postings: [
+        pay("in", mom, bank, 5_000),
+        pay("shop", mom, food, 1_200),
+        pay("back", bank, mom, 300),
+      ],
+    });
+
+    expect(readTransactionPage(withContributor, {}, 50).days).toEqual([
+      { day: "2026-01-01", count: 3, flows: [{ currency: "USD", net: -1_200 }] },
     ]);
   });
 
@@ -415,6 +469,7 @@ const rent = ledger("rent", "expense");
 const salary = ledger("salary", "income");
 const opening = ledger("opening", "opening_balance");
 const charlie = ledger("charlie", "counterparty");
+const mom = ledger("mom", "contributor");
 const forgiven = {
   ...ledger("forgiven", "expense"),
   name: null,

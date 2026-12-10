@@ -309,6 +309,20 @@
       "when": 1792896522820,
       "tag": "0043_unique_names",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796855043811,
+      "tag": "0044_contributor_kinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796855044348,
+      "tag": "0045_contributors",
+      "breakpoints": true
     }
   ]
 }

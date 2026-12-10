@@ -5,6 +5,8 @@ import { type Account, useAccounts } from "../accounts/account-queries";
 import { type Budget, useBudgets } from "../budgets/budget-queries";
 import { budgetsCounting } from "../budgets/coverage";
 import { type Category, useCategories } from "../categories/category-queries";
+import { useContributors } from "../contributors/contributor-queries";
+import type { Contributor } from "../contributors/read-contributors";
 import { useCounterparties } from "../counterparties/counterparty-queries";
 import { CounterpartyPicker } from "../counterparties/CounterpartyPicker";
 import { wholeDebtSettledBy } from "../counterparties/owed";
@@ -33,19 +35,23 @@ import { AccountPicker, CategoryPicker } from "./TransactionPickers";
 import {
   categoryKindOf,
   debtTypeOf,
+  type Tab,
   isForgiveness,
   ruleTabs,
   tabOf,
   tabs,
-  typeOf,
 } from "./transaction-tabs";
+import { pickedSides, resolveSides } from "./transaction-sides";
 import { DirectionChoice, TypeTabs } from "./TypeTabs";
 import { type Extras, type TitleSuggestion, useTitleSuggestions } from "./transaction-queries";
 import {
+  type AccountDraft,
   draftOf,
   otherSideOf,
   type TransactionDraft,
   type TransactionType,
+  usesContributor,
+  withAccount,
 } from "./transaction-writes";
 
 type TransactionFormProps = {
@@ -72,13 +78,13 @@ type Saving =
       excludedBudgetIds: string[];
       onSave: (draft: TransactionDraft, extras: Extras) => void;
       // Offers to repeat it instead. Its date is then where the schedule starts, and may be ahead.
-      onRepeat?: (draft: TransactionDraft, schedule: Schedule, recordFirst: boolean) => void;
+      onRepeat?: (draft: AccountDraft, schedule: Schedule, recordFirst: boolean) => void;
     }
   // A recurring transaction's, whose date is when the next one is due.
   | {
       kind: "rule";
       schedule: Schedule;
-      onSave: (draft: TransactionDraft, schedule: Schedule) => void;
+      onSave: (draft: AccountDraft, schedule: Schedule) => void;
     };
 
 // Amounts are typed in the user's number format, so the form waits for the profile that says which.
@@ -90,13 +96,17 @@ export function TransactionForm(props: TransactionFormProps) {
   const shownSpaces = useShownSpaces();
   const { data: budgets } = useBudgets();
   const { data: counterparties } = useCounterparties();
+  const { data: contributors } = useContributors();
   const { data: spaces } = useSpaces();
   if (!profile || !currencies || !accounts || !categories || !spaces || !budgets) return null;
-  if (!counterparties || !shownSpaces) return null;
+  if (!counterparties || !contributors || !shownSpaces) return null;
   const offeredSpaceIds = [...shownSpaces.map(({ id }) => id), ...(props.keptSpaceIds ?? [])];
   const offered = accounts.filter(
     ({ id, archived, space_id }) =>
       props.keptAccountIds.includes(id) || (!archived && offeredSpaceIds.includes(space_id)),
+  );
+  const offeredContributors = contributors.filter(
+    ({ id, space_id }) => id === props.initial.contributorId || offeredSpaceIds.includes(space_id),
   );
   return (
     <LoadedTransactionForm
@@ -104,8 +114,14 @@ export function TransactionForm(props: TransactionFormProps) {
       accounts={offered}
       categories={categories}
       counterparties={counterparties}
-      spaces={spaces.filter(({ id }) => offered.some(({ space_id }) => space_id === id))}
+      contributors={offeredContributors}
+      spaces={spaces.filter(
+        ({ id }) =>
+          offered.some(({ space_id }) => space_id === id) ||
+          offeredContributors.some(({ space_id }) => space_id === id),
+      )}
       budgets={budgets}
+      displayCurrency={profile.display_currency}
     />
   );
 }
@@ -114,8 +130,10 @@ type LoadedProps = TransactionFormProps & {
   accounts: Account[];
   categories: Category[];
   counterparties: Counterparty[];
+  contributors: Contributor[];
   spaces: Space[];
   budgets: Budget[];
+  displayCurrency: string;
 };
 
 function LoadedTransactionForm({
@@ -126,8 +144,10 @@ function LoadedTransactionForm({
   accounts,
   categories,
   counterparties,
+  contributors,
   spaces,
   budgets,
+  displayCurrency,
   offersWholeDebt = false,
   onChange,
 }: LoadedProps) {
@@ -150,20 +170,29 @@ function LoadedTransactionForm({
   const [tab, setTab] = useState(tabOf(initial.type));
   const [refund, setRefund] = useState(initial.type === "refund");
   const [debt, setDebt] = useState(debtTypeOf(initial.type) ?? "given");
-  const [accountId, setAccountId] = useState(
-    accounts.some(({ id }) => id === initial.accountId) ? initial.accountId : accounts[0]?.id,
+  const initialSides = pickedSides(initial);
+  const offersId = (id: string) =>
+    accounts.some((account) => account.id === id) ||
+    contributors.some((contributor) => contributor.id === id);
+  // What the Account or From picker holds, and the To picker: an account, or a contributor.
+  const [fromId, setFromId] = useState(
+    offersId(initialSides.from) ? initialSides.from : accounts[0]?.id,
   );
+  const [toId, setToId] = useState(initialSides.to);
   const [pickedCategoryId, setPickedCategoryId] = useState(initial.categoryId);
   const [pickedCounterpartyId, setPickedCounterpartyId] = useState(initial.counterpartyId);
   // One id for every attempt, so a retry after a lost reply can't add the counterparty twice.
   const [newCounterpartyId] = useState(() => crypto.randomUUID());
   const [newCounterpartyName, setNewCounterpartyName] = useState<string | null>(null);
-  const [toAccountId, setToAccountId] = useState(initial.toAccountId ?? "");
+  const [paidIn, setPaidIn] = useState(initial.paidIn);
   const [title, setTitle] = useState(initial.title);
   // Null until the user gives one, while the form may fill one in for them.
-  const [ownAmount, setOwnAmount] = useState(() =>
-    initial.amount > 0 ? amountText(initial.amount, initial.accountId) : null,
-  );
+  const [ownAmount, setOwnAmount] = useState(() => {
+    if (initial.amount <= 0) return null;
+    return initial.paidIn === null
+      ? amountText(initial.amount, initial.accountId)
+      : debtAmountText(initial.amount, initial.paidIn);
+  });
   const [toAmount, setToAmount] = useState(() => amountText(initial.toAmount, initial.toAccountId));
   // Null while the debt is in the account's currency.
   const [debtCurrency, setDebtCurrency] = useState(initial.debtCurrency);
@@ -174,24 +203,40 @@ function LoadedTransactionForm({
   const [note, setNote] = useState(initial.note);
   const isRule = saving.kind === "rule";
   const [repeatChecked, setRepeatChecked] = useState(isRule);
-  // Recurring transactions don't give or receive money yet.
-  const repeating = repeatChecked && tab !== "debt";
   const [excludedBudgetIds, setExcludedBudgetIds] = useState(
     saving.kind === "transaction" ? saving.excludedBudgetIds : [],
   );
   const [problem, setProblem] = useState<Problem | null>(null);
 
-  const type = typeOf(tab, { refund, debt });
-  const account = accounts.find(({ id }) => id === accountId);
-  const toAccount = accounts.find(({ id }) => id === toAccountId && id !== accountId);
+  const {
+    fromContributors,
+    fromAccount,
+    fromContributor,
+    toAccounts,
+    toContributors,
+    toPickedAccount,
+    toContributor,
+    type,
+    account,
+    toAccount,
+    contributor,
+  } = resolveSides({ tab, refund, debt, isRule, fromId, toId, accounts, contributors });
+  const spaceId = account?.space_id ?? contributor?.space_id;
+  // Recurring transactions don't give or receive money, nor involve contributors, yet.
+  const repeats = tab !== "debt" && !usesContributor(type);
+  const repeating = repeatChecked && repeats;
+  // Until the user picks one, the currency of an account in the contributor's space.
+  const paidCurrency =
+    paidIn ??
+    accounts.find(({ space_id }) => space_id === contributor?.space_id)?.currency ??
+    displayCurrency;
+  const paidByContributor = type === "paid_by";
   const movesMoney = type === "given" || type === "received";
   const debtExchanged = movesMoney && debtCurrency !== null && debtCurrency !== account?.currency;
-  const kind = categoryKindOf(tab);
+  const kind = categoryKindOf(type);
   const offeredCategories = categories.filter(
     (category) =>
-      category.space_id === account?.space_id &&
-      category.kind === kind &&
-      category.built_in === null,
+      category.space_id === spaceId && category.kind === kind && category.built_in === null,
   );
   const category =
     offeredCategories.find(({ id }) => id === pickedCategoryId) ??
@@ -211,7 +256,7 @@ function LoadedTransactionForm({
     : existingCounterparty?.balances.find(({ currency }) => currency === account?.currency)?.owed;
   const wholeDebt =
     offersWholeDebt && tab === "debt" && owed !== undefined ? wholeDebtSettledBy(debt, owed) : null;
-  const wholeDebtText = wholeDebt === null ? null : amountText(wholeDebt, accountId);
+  const wholeDebtText = wholeDebt === null ? null : amountText(wholeDebt, account?.id);
   const amount = ownAmount ?? wholeDebtText ?? "";
   // Debts in other currencies than the account's that the money would settle, which the user then
   // says how much of the account's currency paid.
@@ -224,13 +269,20 @@ function LoadedTransactionForm({
         })
       : [];
   const exchanged = toAccount !== undefined && toAccount.currency !== account?.currency;
-  // Rules record transactions later, so they leave nothing out of budgets.
-  const typedAmount =
-    ownAmount === null ? null : format.parseAmount(ownAmount, decimalsOf(accountId));
+  // Money chipped in is checked for its account on saving, like a transfer for its other one.
+  const ready = paidByContributor || type === "chipped_in" ? contributor !== undefined : !!account;
+  const amountDecimals = paidByContributor ? decimalsIn(paidCurrency) : decimalsOf(account?.id);
+  const typedAmount = ownAmount === null ? null : format.parseAmount(ownAmount, amountDecimals);
   const typedToAmount = toAccount ? format.parseAmount(toAmount, decimalsOf(toAccount.id)) : null;
   const typedDebtAmount = debtExchanged
     ? format.parseAmount(debtAmount, decimalsIn(debtCurrency))
     : null;
+  const sides = {
+    accountId: account?.id ?? null,
+    toAccountId: toAccount?.id ?? null,
+    contributorId: contributor?.id ?? null,
+    paidIn: paidByContributor ? paidCurrency : null,
+  };
 
   useEffect(() => {
     onChange?.({
@@ -238,14 +290,16 @@ function LoadedTransactionForm({
       date,
       title,
       note,
-      accountId: accountId ?? "",
+      accountId: sides.accountId,
       amount: typedAmount ?? 0,
       categoryId: pickedCategoryId,
-      toAccountId: toAccount?.id ?? null,
+      toAccountId: sides.toAccountId,
       toAmount: typedToAmount,
       counterpartyId: pickedCounterpartyId,
       debtCurrency: debtExchanged ? debtCurrency : null,
       debtAmount: typedDebtAmount,
+      contributorId: sides.contributorId,
+      paidIn: sides.paidIn,
     });
   }, [
     onChange,
@@ -253,64 +307,81 @@ function LoadedTransactionForm({
     date,
     title,
     note,
-    accountId,
+    sides.accountId,
     typedAmount,
     pickedCategoryId,
-    toAccount?.id,
+    sides.toAccountId,
     typedToAmount,
     pickedCounterpartyId,
     debtExchanged,
     debtCurrency,
     typedDebtAmount,
+    sides.contributorId,
+    sides.paidIn,
   ]);
 
+  // Rules record transactions later, so they leave nothing out of budgets.
   const countedIn =
-    tab === "expense" && !repeating && account && category
-      ? budgetsCounting(budgets, { account, category, date })
+    tab === "expense" && !repeating && spaceId !== undefined && category
+      ? budgetsCounting(budgets, {
+          account: account ?? null,
+          contributor: contributor ?? null,
+          category,
+          date,
+        })
       : [];
 
-  const chooseAccount = (id: string) => {
-    const chosen = accounts.find((candidate) => candidate.id === id);
-    if (chosen?.space_id !== account?.space_id) {
+  const chooseFrom = (id: string) => {
+    const chosen =
+      accounts.find((candidate) => candidate.id === id) ??
+      contributors.find((candidate) => candidate.id === id);
+    if (chosen?.space_id !== (fromAccount ?? fromContributor)?.space_id) {
       setPickedCategoryId(null);
       // A counterparty named in the form is added to whichever space the account is in.
       if (pickedCounterpartyId !== newCounterpartyId) setPickedCounterpartyId(null);
+      if (toContributor) setToId("");
     }
-    setAccountId(id);
+    setFromId(id);
   };
 
-  const chooseToAccount = (id: string) => {
-    setToAccountId(id);
+  const chooseTo = (id: string) => {
+    setToId(id);
     setToAmount("");
   };
 
   // Fills in the rest the way that transaction had it, but for when it happened and why.
   const pick = (suggestion: TitleSuggestion) => {
     const draft = draftOf(suggestion, categories);
-    const picked = accounts.find(({ id }) => id === draft.accountId);
+    const picked = pickedSides(draft);
     setTitle(draft.title);
     setTab(tabOf(draft.type));
     setRefund(draft.type === "refund");
     setDebt(debtTypeOf(draft.type) ?? "given");
-    if (picked) setAccountId(picked.id);
+    if (offersId(picked.from)) setFromId(picked.from);
+    setToId(picked.to);
+    if (draft.paidIn !== null) setPaidIn(draft.paidIn);
     setPickedCategoryId(draft.categoryId);
     setPickedCounterpartyId(draft.counterpartyId);
-    setToAccountId(draft.toAccountId ?? "");
-    setOwnAmount(amountText(draft.amount, picked?.id ?? accountId));
+    setOwnAmount(
+      draft.paidIn === null
+        ? amountText(draft.amount, draft.accountId)
+        : debtAmountText(draft.amount, draft.paidIn),
+    );
     setToAmount(amountText(draft.toAmount, draft.toAccountId));
     setDebtCurrency(draft.debtCurrency);
     setDebtAmount(debtAmountText(draft.debtAmount, draft.debtCurrency));
   };
 
   const save = (form: FormData, button: string | null) => {
-    if (!account) return;
-    const sent = format.parseAmount(amount, decimalsOf(account.id));
+    if (!ready) return;
+    const sent = format.parseAmount(amount, amountDecimals);
     const amountReceived = exchanged
       ? format.parseAmount(toAmount, decimalsOf(toAccount.id))
       : null;
     const found = findProblem({
       type,
       amount: sent,
+      account,
       category,
       counterparty,
       toAccount,
@@ -326,25 +397,32 @@ function LoadedTransactionForm({
       date,
       title: title.trim(),
       note: note.trim(),
-      accountId: account.id,
       amount: sent,
       categoryId: category?.id ?? null,
-      toAccountId: toAccount?.id ?? null,
       toAmount: amountReceived,
       counterpartyId: counterparty?.id ?? null,
       debtCurrency: debtExchanged ? debtCurrency : null,
       debtAmount: typedDebtAmount,
+      ...sides,
     };
     switch (saving.kind) {
-      case "rule":
-        return saving.onSave(draft, scheduleFrom(form, date));
+      case "rule": {
+        const ruleDraft = withAccount(draft);
+        return ruleDraft && saving.onSave(ruleDraft, scheduleFrom(form, date));
+      }
       case "transaction":
-        if (repeating && saving.onRepeat)
-          return saving.onRepeat(draft, scheduleFrom(form, date), button === "record");
+        if (repeating && saving.onRepeat) {
+          const repeated = withAccount(draft);
+          return (
+            repeated && saving.onRepeat(repeated, scheduleFrom(form, date), button === "record")
+          );
+        }
         return saving.onSave(draft, {
           excludedBudgetIds: keptExclusions(excludedBudgetIds, countedIn, saving.excludedBudgetIds),
           newCounterparty:
-            otherSideOf(type) === "counterparty" && counterparty?.id === newCounterpartyId
+            account &&
+            otherSideOf(type) === "counterparty" &&
+            counterparty?.id === newCounterpartyId
               ? { id: newCounterpartyId, spaceId: account.space_id, name: counterparty.name }
               : null,
         });
@@ -381,11 +459,11 @@ function LoadedTransactionForm({
         name="amount"
         required
         value={amount}
-        decimals={decimalsOf(accountId)}
+        decimals={amountDecimals}
         onChange={setOwnAmount}
         // So that typing replaces an amount filled in for the user rather than adding to it.
         onFocus={(event) => ownAmount === null && event.target.select()}
-        placeholder={format.amount(0, decimalsOf(accountId))}
+        placeholder={format.amount(0, amountDecimals)}
       />
       {wholeDebtText !== null && amount !== wholeDebtText && account && (
         <button
@@ -418,22 +496,31 @@ function LoadedTransactionForm({
           </button>
         ))}
       <AccountPicker
-        label={tab === "transfer" ? t("transactions.form.from") : t("transactions.form.account")}
+        label={fromLabel(tab, refund, t)}
         accounts={accounts}
+        contributors={fromContributors}
         spaces={spaces}
-        value={accountId ?? null}
-        onChange={chooseAccount}
+        value={(fromAccount ?? fromContributor)?.id ?? null}
+        onChange={chooseFrom}
       />
+      {paidByContributor && (
+        <CurrencyPicker
+          label={t("transactions.form.paidIn")}
+          value={paidCurrency}
+          onChange={setPaidIn}
+        />
+      )}
       {tab === "transfer" && (
         <AccountPicker
           label={t("transactions.form.to")}
-          accounts={accounts.filter(({ id }) => id !== accountId)}
+          accounts={toAccounts}
+          contributors={toContributors}
           spaces={spaces}
-          value={toAccount?.id ?? null}
-          onChange={chooseToAccount}
+          value={(toPickedAccount ?? toContributor)?.id ?? null}
+          onChange={chooseTo}
         />
       )}
-      {(tab === "expense" || tab === "income") && (
+      {kind !== null && (
         <CategoryPicker
           categories={offeredCategories}
           value={category?.id ?? null}
@@ -504,7 +591,7 @@ function LoadedTransactionForm({
           placeholder={format.amount(0, decimalsOf(toAccount.id))}
         />
       )}
-      {saving.kind === "transaction" && saving.onRepeat && tab !== "debt" && (
+      {saving.kind === "transaction" && saving.onRepeat && repeats && (
         <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
@@ -547,9 +634,7 @@ function LoadedTransactionForm({
         autoComplete="off"
       />
       {problem && (
-        <ErrorText>
-          {problemMessage(problem, t, format.amount(123456, decimalsOf(accountId)))}
-        </ErrorText>
+        <ErrorText>{problemMessage(problem, t, format.amount(123456, amountDecimals))}</ErrorText>
       )}
       {mutation.error && <ErrorText>{saveErrorMessage(mutation.error, t)}</ErrorText>}
       {mutation.isSuccess && (
@@ -560,7 +645,7 @@ function LoadedTransactionForm({
           <Button
             type="submit"
             value="record"
-            disabled={mutation.isPending || !account || date > localToday()}
+            disabled={mutation.isPending || !ready || date > localToday()}
           >
             {t("recurring.form.saveAndRepeat")}
           </Button>
@@ -568,13 +653,13 @@ function LoadedTransactionForm({
             type="submit"
             variant="secondary"
             value="later"
-            disabled={mutation.isPending || !account}
+            disabled={mutation.isPending || !ready}
           >
             {t("recurring.form.repeatFromThen")}
           </Button>
         </div>
       ) : (
-        <Button type="submit" disabled={mutation.isPending || !account} className="self-start">
+        <Button type="submit" disabled={mutation.isPending || !ready} className="self-start">
           {submitLabel}
         </Button>
       )}
@@ -615,6 +700,7 @@ function suggestedCategory(
 type ProblemInput = {
   type: TransactionType;
   amount: number | null;
+  account: Account | undefined;
   category: Category | undefined;
   counterparty: { id: string } | undefined;
   toAccount: Account | undefined;
@@ -627,6 +713,7 @@ type ProblemInput = {
 function findProblem({
   type,
   amount,
+  account,
   category,
   counterparty,
   toAccount,
@@ -637,6 +724,9 @@ function findProblem({
 }: ProblemInput): Problem | null {
   if (amount === null || amount <= 0) return "amount";
   switch (otherSideOf(type)) {
+    // Money chipped in names its account in the To picker.
+    case "contributor":
+      return account ? null : "toAccount";
     case "category":
       return category ? null : "category";
     case "counterparty":
@@ -669,6 +759,18 @@ function saveErrorMessage(error: Error, t: TFunction): string {
   if (refusalReason(error) === "more_than_owed") return t("transactions.errors.moreThanOwed");
   if (isRaisedException(error)) return t("transactions.errors.saveRefused");
   return t("transactions.errors.saveFailed");
+}
+
+function fromLabel(tab: Tab, refund: boolean, t: TFunction): string {
+  switch (tab) {
+    case "transfer":
+      return t("transactions.form.from");
+    case "expense":
+      return refund ? t("transactions.form.account") : t("transactions.form.paidFrom");
+    case "income":
+    case "debt":
+      return t("transactions.form.account");
+  }
 }
 
 function dateLabel(isRule: boolean, repeating: boolean, t: TFunction): string {

@@ -4,6 +4,7 @@ import type { ParseArgsOptionsConfig } from "node:util";
 import * as z from "zod";
 import { Constants } from "../../src/supabase/database.types.ts";
 import { localToday } from "../../src/format/days.ts";
+import { categoryKindOf } from "../../src/transactions/transaction-tabs.ts";
 import type { AppSupabase } from "../../src/supabase/client.ts";
 import type { Database } from "../../src/supabase/database.ts";
 import {
@@ -51,7 +52,8 @@ import {
 } from "./output.ts";
 
 // `account` and `amount` are the side the transaction is recorded from, as the app's form shows
-// it: where money left, or where it arrived for a refund, income or money received.
+// it: where money left, or where it arrived for a refund, income or money received. What a
+// contributor paid has no account.
 const transactionView: View<Transaction> = {
   fields: [
     idField("id", (t) => t.id),
@@ -79,6 +81,11 @@ const transactionView: View<Transaction> = {
     },
     amountField("debt_amount", (t) => ({ minorUnits: t.debt_amount, currency: t.debt_currency })),
     { name: "debt_currency", json: (t) => t.debt_currency },
+    idField("contributor_id", (t) => t.contributor_id),
+    {
+      name: "contributor",
+      json: (t, { directory }) => directory.contributorName(t.contributor_id),
+    },
     {
       name: "space_ids",
       json: (t) => t.space_ids,
@@ -97,6 +104,7 @@ const transactionView: View<Transaction> = {
     "category",
     "to_account",
     "counterparty",
+    "contributor",
     "title",
   ],
 };
@@ -139,6 +147,7 @@ async function listTransactions(argv: string[], output: Output) {
     account: { type: "string" },
     category: { type: "string" },
     counterparty: { type: "string" },
+    contributor: { type: "string" },
     from: { type: "string" },
     to: { type: "string" },
     search: { type: "string" },
@@ -161,6 +170,10 @@ async function listTransactions(argv: string[], output: Output) {
   if (values.counterparty) {
     const { id } = directory.counterparty(values.counterparty, "--counterparty", where);
     query = query.eq("counterparty_id", id);
+  }
+  if (values.contributor) {
+    const { id } = directory.contributor(values.contributor, "--contributor", where);
+    query = query.eq("contributor_id", id);
   }
   if (values.from) query = query.gte("date", day(values.from, "--from"));
   if (values.to) query = query.lte("date", day(values.to, "--to"));
@@ -201,7 +214,13 @@ async function addOne(argv: string[], output: Output) {
     "--type",
   );
   const { supabase, userId, directory } = await signedInDirectory(values.env);
-  const account = directory.account(required(values.account, "--account"), "--account");
+  if (type === "paid_by" && values.account !== undefined) {
+    fail("What a contributor paid passes through no account: leave out --account.");
+  }
+  const account =
+    type === "paid_by"
+      ? null
+      : directory.account(required(values.account, "--account"), "--account");
   const draft = draftFrom(values, directory, blankDraft(type, localToday(), account));
   const id = randomUUID();
   await addTransaction(supabase, id, draft);
@@ -258,7 +277,7 @@ function plannedFrom(row: BatchRow, directory: Directory): PlannedRow {
   return { ...draft, type: row.type, currency: account.currency };
 }
 
-function blankDraft(type: TransactionDraft["type"], date: string, account: Account) {
+function blankDraft(type: TransactionDraft["type"], date: string, account: Account | null) {
   return {
     type,
     date,
@@ -272,6 +291,8 @@ function blankDraft(type: TransactionDraft["type"], date: string, account: Accou
     counterpartyId: null,
     debtCurrency: null,
     debtAmount: null,
+    contributorId: null,
+    paidIn: null,
   };
 }
 
@@ -332,16 +353,21 @@ async function changeOne(argv: string[], output: Output) {
   const { supabase, userId, directory } = await signedInDirectory(values.env);
   const row = await transactionNamed(supabase, directory, named);
   const current = draftOf(row, directory.categories);
+  const type =
+    values.type === undefined
+      ? current.type
+      : choice(values.type, Constants.public.Enums.transaction_type, "--type");
   const draft = draftFrom(values, directory, {
     ...current,
-    type:
-      values.type === undefined
-        ? current.type
-        : choice(values.type, Constants.public.Enums.transaction_type, "--type"),
+    type,
     account:
-      values.account === undefined
-        ? directory.accountWithId(current.accountId)
-        : directory.account(values.account, "--account"),
+      type === "paid_by"
+        ? null
+        : values.account !== undefined
+          ? directory.account(values.account, "--account")
+          : current.accountId === null
+            ? fail(`A ${type} needs --account.`)
+            : directory.accountWithId(current.accountId),
     amount: current.amount,
   });
   await updateTransaction(supabase, row.id, draft);
@@ -349,17 +375,32 @@ async function changeOne(argv: string[], output: Output) {
 }
 
 // Amounts are in the currency of the account, the other account or the debt they're for, and
-// categories and counterparties are looked up in the account's space.
+// categories, counterparties and contributors are looked up in the account's space. What a
+// contributor paid has no account: its amount is in --paid-in, and its category is looked up in
+// the contributor's space.
 function draftFrom(
   values: DraftValues,
   directory: Directory,
   base: Omit<TransactionDraft, "accountId" | "amount"> & {
-    account: Account;
+    account: Account | null;
     amount: number | null;
   },
 ): TransactionDraft {
   const { account, type } = base;
-  const inSpace = { spaceId: account.space_id };
+  const contributor =
+    values.contributor === undefined
+      ? null
+      : directory.contributor(values.contributor, "--contributor", {
+          spaceId: account?.space_id,
+        });
+  const contributorId = contributor?.id ?? base.contributorId;
+  const contributorSpace =
+    contributorId === null
+      ? undefined
+      : directory.contributors.find(({ id }) => id === contributorId)?.space_id;
+  const inSpace = { spaceId: account?.space_id ?? required(contributorSpace, "--contributor") };
+  const paidIn = type === "paid_by" ? (values["paid-in"] ?? base.paidIn) : null;
+  const amountCurrency = account?.currency ?? required(paidIn ?? undefined, "--paid-in");
   const currencyOf = (code: string) => ({ code, decimals: directory.decimals(code) });
   const toAccount =
     values["to-account"] === undefined
@@ -375,17 +416,17 @@ function draftFrom(
     date: values.date === undefined ? base.date : day(values.date, "--date"),
     title: values.title ?? base.title,
     note: values.note ?? base.note,
-    accountId: account.id,
+    accountId: account?.id ?? null,
     amount:
       values.amount === undefined
         ? required(base.amount ?? undefined, "--amount")
-        : parseAmount(values.amount, "--amount", currencyOf(account.currency)),
+        : parseAmount(values.amount, "--amount", currencyOf(amountCurrency)),
     categoryId:
       values.category === undefined
         ? base.categoryId
         : directory.category(values.category, "--category", {
             ...inSpace,
-            kind: categoryKindOf(type),
+            kind: categoryKindFor(type),
           }).id,
     toAccountId,
     toAmount:
@@ -409,6 +450,8 @@ function draftFrom(
             "--debt-amount",
             currencyOf(required(debtCurrency ?? undefined, "--debt-currency")),
           ),
+    contributorId,
+    paidIn,
   };
   // Without a currency of its own, the debt is in the account's, and moves by the amount.
   if (draft.debtAmount !== null && draft.debtCurrency === null) {
@@ -417,20 +460,12 @@ function draftFrom(
   return draft;
 }
 
-function categoryKindOf(type: TransactionDraft["type"]): CategoryKind {
-  switch (type) {
-    case "expense":
-    case "refund":
-      return "expense";
-    case "income":
-      return "income";
-    case "transfer":
-    case "given":
-    case "received":
-    case "forgave":
-    case "forgiven":
-      return fail(`A ${type} has no category: --category is for expenses, refunds and income.`);
-  }
+function categoryKindFor(type: TransactionDraft["type"]): CategoryKind {
+  const kind = categoryKindOf(type);
+  return (
+    kind ??
+    fail(`A ${type} has no category: --category is for expenses, refunds, income and paid_by.`)
+  );
 }
 
 async function deleteOne(argv: string[], output: Output) {
@@ -548,11 +583,15 @@ async function contextFor(supabase: AppSupabase, directory: Directory, rows: { i
 
 function withAccountSide(row: TransactionRow, directory: Directory): Transaction {
   const draft = draftOf(row, directory.categories);
+  const { accountId } = draft;
   return {
     ...row,
-    account_id: draft.accountId,
+    account_id: accountId,
     amount: draft.amount,
-    currency: directory.accountWithId(draft.accountId).currency,
+    currency:
+      accountId === null
+        ? required(draft.paidIn ?? undefined, "paid_in")
+        : directory.accountWithId(accountId).currency,
   };
 }
 
@@ -564,7 +603,7 @@ function likeEscaped(text: string): string {
 const rangesPerRequest = 25;
 
 const columns =
-  "id, type, date, title, note, from_account_id, from_amount, from_currency, to_account_id, to_amount, to_currency, category_id, counterparty_id, debt_amount, debt_currency, space_ids, one_sided, created_at, created_by";
+  "id, type, date, title, note, from_account_id, from_amount, from_currency, to_account_id, to_amount, to_currency, category_id, counterparty_id, debt_amount, debt_currency, contributor_id, contributor_amount, contributor_currency, space_ids, one_sided, created_at, created_by";
 
 const draftOptions = {
   type: { type: "string" },
@@ -579,6 +618,8 @@ const draftOptions = {
   counterparty: { type: "string" },
   "debt-currency": { type: "string" },
   "debt-amount": { type: "string" },
+  contributor: { type: "string" },
+  "paid-in": { type: "string" },
 } satisfies ParseArgsOptionsConfig;
 
 type DraftValues = { [Option in keyof typeof draftOptions]?: string };
@@ -618,6 +659,9 @@ type TransactionRow = Pick<
   | "counterparty_id"
   | "debt_amount"
   | "debt_currency"
+  | "contributor_id"
+  | "contributor_amount"
+  | "contributor_currency"
   | "space_ids"
   | "one_sided"
   | "created_at"
@@ -625,7 +669,7 @@ type TransactionRow = Pick<
 >;
 
 type Transaction = TransactionRow & {
-  account_id: string;
+  account_id: string | null;
   amount: number;
   currency: string;
 };

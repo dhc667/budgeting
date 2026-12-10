@@ -73,6 +73,8 @@ type Mine = {
   account: string;
   category: string;
   counterparty: string;
+  // In a shared space of Ana's alone: a private space has no contributors.
+  contributor: string;
   transaction: string;
   debt: string;
   budget: string;
@@ -99,6 +101,16 @@ async function fillPrivateSpace(user: User): Promise<Mine> {
       counterparty_name: "Carla",
       counterparty_color: "pink",
       counterparty_id: counterparty,
+    }),
+  );
+  const ownShared = await createSpace(user, uniqueName("Ana alone"), []);
+  const contributor = crypto.randomUUID();
+  await succeeded(
+    user.client.rpc("create_contributor", {
+      space: ownShared,
+      contributor_name: "Grandma",
+      contributor_color: "teal",
+      contributor_id: contributor,
     }),
   );
   const title = `Ana's secret ${crypto.randomUUID()}`;
@@ -142,6 +154,7 @@ async function fillPrivateSpace(user: User): Promise<Mine> {
     account,
     category: category.data,
     counterparty,
+    contributor,
     transaction,
     debt,
     budget: budget.data.id,
@@ -271,6 +284,15 @@ const writes: Record<string, Write> = {
     user.client.rpc("create_recurring_transaction", ruleArgs(account, category, "Ben's")),
   delete_category: (user, { category }) =>
     user.client.rpc("delete_category", { category_id: category, move_to: null }),
+  create_contributor: (user, { space }) =>
+    user.client.rpc("create_contributor", {
+      space,
+      contributor_name: "Ben's",
+      contributor_color: "blue",
+      contributor_id: crypto.randomUUID(),
+    }),
+  delete_contributor: (user, { contributor }) =>
+    user.client.rpc("delete_contributor", { contributor_id: contributor }),
   delete_counterparty: (user, { counterparty }) =>
     user.client.rpc("delete_counterparty", { counterparty_id: counterparty }),
   delete_recurring_transaction: (user, { recurring }) =>
@@ -321,6 +343,12 @@ const writes: Record<string, Write> = {
       category_icon: "palette",
       category_color: "red",
       parent: null,
+    }),
+  update_contributor: (user, { contributor }) =>
+    user.client.rpc("update_contributor", {
+      contributor_id: contributor,
+      contributor_name: "Ben's",
+      contributor_color: "red",
     }),
   update_counterparty: (user, { counterparty }) =>
     user.client.rpc("update_counterparty", {

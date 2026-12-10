@@ -144,7 +144,7 @@ describe("transactions", () => {
     await openNewTransaction();
     await user.type(screen.getByLabelText("Title"), " bakery ");
 
-    expect(picked("Account")).toMatch(/^Cash/);
+    expect(picked("Paid from")).toMatch(/^Cash/);
     expect(picked("Category")).toBe("Eating out");
     await choose("Category", "Groceries");
     await user.type(screen.getByLabelText("Title"), "s");
@@ -177,7 +177,7 @@ describe("transactions", () => {
 
     expect(screen.getByLabelText<HTMLInputElement>("Title").value).toBe("Bakery");
     expect(screen.getByLabelText<HTMLInputElement>("Amount").value).toBe("3.00");
-    expect(picked("Account")).toMatch(/^Cash/);
+    expect(picked("Paid from")).toMatch(/^Cash/);
     expect(picked("Category")).toBe("Eating out");
 
     await user.clear(screen.getByLabelText("Title"));
@@ -198,9 +198,9 @@ describe("transactions", () => {
     await addAccount({ name: "Wallet", space: "Private", openingBalance: "" });
 
     await openNewTransaction();
-    await choose("Account", "Wallet");
+    await choose("Paid from", "Wallet");
     await choose("Category", "Groceries");
-    await choose("Account", "Joint");
+    await choose("Paid from", "Joint");
 
     expect(picked("Category")).toBe("Choose a category");
   });
@@ -374,9 +374,9 @@ describe("pickers", () => {
     await addAccount({ name: "Cash", openingBalance: "" });
     await addAccount({ name: "Checking", openingBalance: "" });
     await openNewTransaction();
-    await choose("Account", "Cash");
+    await choose("Paid from", "Cash");
 
-    const account = screen.getByRole("combobox", { name: "Account" });
+    const account = screen.getByRole("combobox", { name: "Paid from" });
     await user.clear(account);
     await user.type(account, "chec");
     expect(
@@ -386,6 +386,6 @@ describe("pickers", () => {
     await user.type(account, "Savings");
     await user.tab();
 
-    expect(picked("Account")).toBe("Cash");
+    expect(picked("Paid from")).toBe("Cash");
   });
 });

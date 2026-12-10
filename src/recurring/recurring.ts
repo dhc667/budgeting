@@ -86,6 +86,9 @@ export function asTransaction(rule: RecurringTransaction, accounts: Account[]): 
     counterparty_id: null,
     debt_amount: null,
     debt_currency: null,
+    contributor_id: null,
+    contributor_amount: null,
+    contributor_currency: null,
   };
 }
 
@@ -97,13 +100,18 @@ function sidesOf(rule: RecurringTransaction, accounts: Account[]): { from?: Side
   };
   const account = sideOf(rule.account_id, rule.amount);
   switch (rule.type) {
+    // No rule chips in, pays or gives back, but these are the sides they would have.
     case "expense":
     case "given":
+    case "given_back":
       return { from: account };
     case "refund":
     case "income":
     case "received":
+    case "chipped_in":
       return { to: account };
+    case "paid_by":
+      return {};
     // No rule forgives a debt, but a forgiven debt reaches and leaves its account.
     case "forgave":
     case "forgiven":

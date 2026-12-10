@@ -5,6 +5,9 @@ import { useAccountOption } from "../accounts/account-options";
 import { type Account, useAccounts } from "../accounts/account-queries";
 import { categoryOptions } from "../categories/category-options";
 import { type Category, useCategories } from "../categories/category-queries";
+import { contributorOption } from "../contributors/contributor-option";
+import { useContributors } from "../contributors/contributor-queries";
+import type { Contributor } from "../contributors/read-contributors";
 import { useFormat } from "../format/use-format";
 import { useCurrencies } from "../money/currency-queries";
 import { CurrencyPicker } from "../money/CurrencyPicker";
@@ -37,11 +40,23 @@ export function BudgetForm(props: BudgetFormProps) {
   const { data: currencies } = useCurrencies();
   const { data: accounts } = useAccounts();
   const { data: categories } = useCategories();
-  if (!profile || !currencies || !accounts || !categories) return null;
-  return <LoadedBudgetForm {...props} accounts={accounts} categories={categories} />;
+  const { data: contributors } = useContributors();
+  if (!profile || !currencies || !accounts || !categories || !contributors) return null;
+  return (
+    <LoadedBudgetForm
+      {...props}
+      accounts={accounts}
+      categories={categories}
+      contributors={contributors}
+    />
+  );
 }
 
-type LoadedProps = BudgetFormProps & { accounts: Account[]; categories: Category[] };
+type LoadedProps = BudgetFormProps & {
+  accounts: Account[];
+  categories: Category[];
+  contributors: Contributor[];
+};
 
 function LoadedBudgetForm({
   initial,
@@ -52,6 +67,7 @@ function LoadedBudgetForm({
   onSave,
   accounts,
   categories,
+  contributors,
 }: LoadedProps) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -71,6 +87,7 @@ function LoadedBudgetForm({
     (account) =>
       account.space_id === spaceId && (!account.archived || accountIds?.includes(account.id)),
   );
+  const offeredContributors = contributors.filter(({ space_id }) => space_id === spaceId);
   const repeat = initial.length.kind === "repeating" ? initial.length : null;
   const endsOn = initial.length.kind === "fixed" ? initial.length.endsOn : "";
 
@@ -94,7 +111,7 @@ function LoadedBudgetForm({
       carryUnspent: form.has("carryUnspent"),
       carryOverspent: form.has("carryOverspent"),
       categoryIds: offeredOnly(categoryIds, offeredCategories),
-      accountIds: offeredOnly(accountIds, offeredAccounts),
+      accountIds: offeredOnly(accountIds, [...offeredAccounts, ...offeredContributors]),
     });
   };
 
@@ -187,11 +204,21 @@ function LoadedBudgetForm({
       />
       <ChecklistField
         label={t("budgets.form.accounts")}
-        groups={[{ heading: null, options: offeredAccounts.map(accountOption) }]}
+        groups={[
+          { heading: null, options: offeredAccounts.map(accountOption) },
+          ...(offeredContributors.length > 0
+            ? [
+                {
+                  heading: t("transactions.form.contributors"),
+                  options: offeredContributors.map(contributorOption),
+                },
+              ]
+            : []),
+        ]}
         value={accountIds ?? []}
         onChange={(ids) => setAccountIds(allIfNone(ids))}
         none={accountIds ? t("budgets.form.noAccounts") : t("budgets.form.allAccounts")}
-        several={(count) => t("budgets.form.someAccounts", { count })}
+        several={() => payersSummary(accountIds ?? [], offeredAccounts, offeredContributors, t)}
       />
       {length === "repeating" && (
         <fieldset className="flex flex-col gap-2">
@@ -245,6 +272,24 @@ function CarryOverChoice({ name, defaultChecked, label, hint }: CarryOverChoiceP
 
 // Choosing none means all of them. Only deleting every chosen one leaves a budget covering none,
 // which the form keeps rather than widening it to all on an unrelated edit.
+function payersSummary(
+  ids: string[],
+  accounts: { id: string }[],
+  contributors: Contributor[],
+  t: TFunction,
+): string {
+  const countOf = (offered: { id: string }[]) =>
+    ids.filter((id) => offered.some((each) => each.id === id)).length;
+  const accountCount = countOf(accounts);
+  const contributorCount = countOf(contributors);
+  return [
+    accountCount > 0 ? t("budgets.form.someAccounts", { count: accountCount }) : null,
+    contributorCount > 0 ? t("budgets.form.someContributors", { count: contributorCount }) : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+}
+
 function allIfNone(ids: string[]): string[] | null {
   return ids.length === 0 ? null : ids;
 }
