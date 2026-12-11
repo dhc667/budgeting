@@ -4,8 +4,9 @@ import { netWorth } from "../rates/net-worth";
 import type { DateRange } from "../format/days";
 import type { DisplayConversion } from "../rates/convert-dated";
 import { allTime } from "./periods";
-import { categoryTotals, incomeVsExpense, netWorthSeries } from "./report-math";
+import { categoryTotals, incomeVsExpense, netWorthSeries, putInTotals } from "./report-math";
 import type { CategoryFlow, FlowCategory, Movement } from "./read-reports";
+import type { PutIn } from "./read-put-in";
 
 const usd = { code: "USD", decimals: 2 };
 const currencies = [usd, { code: "EUR", decimals: 2 }, { code: "CUP", decimals: 2 }];
@@ -334,6 +335,75 @@ describe("net worth over time", () => {
     expect(points.at(-1)?.total).toBe(card.total);
   });
 });
+
+describe("who put in what", () => {
+  const january = { from: "2026-01-01", to: "2026-01-31" };
+
+  it("nets what each person put in over the period, biggest first, with their share", () => {
+    const result = putInTotals(
+      [
+        putIn({ who: "Ana", amount: 300 }),
+        putIn({ who: "Ana", amount: -100 }),
+        putIn({ who: "Grandma", amount: 600 }),
+        putIn({ who: "Ana", amount: 1000, day: "2026-02-01" }),
+      ],
+      "family",
+      january,
+      display,
+    );
+
+    expect(result.people).toEqual([
+      expect.objectContaining({ name: "Grandma", amount: 600, share: 0.75 }),
+      expect.objectContaining({ name: "Ana", amount: 200, share: 0.25 }),
+    ]);
+  });
+
+  it("gives whoever took out more than they put in no share", () => {
+    const result = putInTotals(
+      [putIn({ who: "Ana", amount: 400 }), putIn({ who: "Grandma", amount: -100 })],
+      "family",
+      january,
+      display,
+    );
+
+    expect(result.people).toEqual([
+      expect.objectContaining({ name: "Ana", amount: 400, share: 1 }),
+      expect.objectContaining({ name: "Grandma", amount: -100, share: null }),
+    ]);
+  });
+
+  it("converts at each day's rate and leaves out other spaces and whoever nets to nothing", () => {
+    const result = putInTotals(
+      [
+        putIn({ who: "Ana", amount: 100, currency: "EUR" }),
+        putIn({ who: "Grandma", amount: 50 }),
+        putIn({ who: "Grandma", amount: -50 }),
+        putIn({ who: "Ana", amount: 999, spaceId: "trip" }),
+      ],
+      "family",
+      january,
+      display,
+    );
+
+    expect(result.people).toEqual([expect.objectContaining({ name: "Ana", amount: 200 })]);
+  });
+});
+
+function putIn({
+  who,
+  spaceId = "family",
+  day = "2026-01-10",
+  currency = "USD",
+  amount,
+}: {
+  who: string;
+  spaceId?: string;
+  day?: string;
+  currency?: string;
+  amount: number;
+}): PutIn {
+  return { spaceId, who: { id: who, name: who, kind: "user" }, day, currency, amount };
+}
 
 // What was spent in the period, with the arguments in the order of every call below.
 function spending(flows: CategoryFlow[], period: DateRange, conversion: DisplayConversion) {

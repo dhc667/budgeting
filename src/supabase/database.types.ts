@@ -287,14 +287,14 @@ isOneToOne: false
                   ]
                 },"recurring_transactions": {
                   Row: {
-                    "account_id": string,"amount": number,"category_id": string | null,"created_at": string,"created_by": string,"done": number,"ends_on": string | null,"every": number,"id": string,"note": string | null,"paused": boolean,"space_id": string,"starts_on": string,"times": number | null,"title": string | null,"to_account_id": string | null,"to_amount": number | null,"type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"],"version": number
+                    "account_id": string,"amount": number,"category_id": string | null,"created_at": string,"created_by": string,"done": number,"ends_on": string | null,"every": number,"gift": boolean,"id": string,"note": string | null,"paused": boolean,"space_id": string,"starts_on": string,"times": number | null,"title": string | null,"to_account_id": string | null,"to_amount": number | null,"type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"],"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"amount": number,"category_id"?: string | null,"created_at"?: string,"created_by": string,"done"?: number,"ends_on"?: string | null,"every": number,"id"?: string,"note"?: string | null,"paused"?: boolean,"space_id": string,"starts_on": string,"times"?: number | null,"title"?: string | null,"to_account_id"?: string | null,"to_amount"?: number | null,"type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"],"version"?: number
+                    "account_id": string,"amount": number,"category_id"?: string | null,"created_at"?: string,"created_by": string,"done"?: number,"ends_on"?: string | null,"every": number,"gift"?: boolean,"id"?: string,"note"?: string | null,"paused"?: boolean,"space_id": string,"starts_on": string,"times"?: number | null,"title"?: string | null,"to_account_id"?: string | null,"to_amount"?: number | null,"type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"],"version"?: number
                   }
                   Update: {
-                    "account_id"?: string,"amount"?: number,"category_id"?: string | null,"created_at"?: string,"created_by"?: string,"done"?: number,"ends_on"?: string | null,"every"?: number,"id"?: string,"note"?: string | null,"paused"?: boolean,"space_id"?: string,"starts_on"?: string,"times"?: number | null,"title"?: string | null,"to_account_id"?: string | null,"to_amount"?: number | null,"type"?: Database["public"]['Enums']["transaction_type"],"unit"?: Database["public"]['Enums']["repeat_unit"],"version"?: number
+                    "account_id"?: string,"amount"?: number,"category_id"?: string | null,"created_at"?: string,"created_by"?: string,"done"?: number,"ends_on"?: string | null,"every"?: number,"gift"?: boolean,"id"?: string,"note"?: string | null,"paused"?: boolean,"space_id"?: string,"starts_on"?: string,"times"?: number | null,"title"?: string | null,"to_account_id"?: string | null,"to_amount"?: number | null,"type"?: Database["public"]['Enums']["transaction_type"],"unit"?: Database["public"]['Enums']["repeat_unit"],"version"?: number
                   }
                   Relationships: [
                     {
@@ -447,19 +447,25 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "created_at": string,"created_by": string,"date": string,"id": string,"note": string | null,"title": string | null,"version": number
+                    "created_at": string,"created_by": string,"date": string,"gift": boolean,"id": string,"note": string | null,"private_owner": string | null,"title": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"date": string,"id"?: string,"note"?: string | null,"title"?: string | null,"version"?: number
+                    "created_at"?: string,"created_by": string,"date": string,"gift"?: boolean,"id"?: string,"note"?: string | null,"private_owner"?: string | null,"title"?: string | null,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"date"?: string,"id"?: string,"note"?: string | null,"title"?: string | null,"version"?: number
+                    "created_at"?: string,"created_by"?: string,"date"?: string,"gift"?: boolean,"id"?: string,"note"?: string | null,"private_owner"?: string | null,"title"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
       foreignKeyName: "transactions_created_by_profiles_id_fk"
       columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "transactions_private_owner_profiles_id_fk"
+      columns: ["private_owner"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -534,7 +540,7 @@ isOneToOne: false
                   ]
                 },"transaction_details": {
                   Row: {
-                    "category_id": string | null,"contributor_amount": number | null,"contributor_currency": string | null,"contributor_id": string | null,"counterparty_id": string | null,"created_at": string | null,"created_by": string | null,"date": string | null,"debt_amount": number | null,"debt_currency": string | null,"from_account_id": string | null,"from_amount": number | null,"from_currency": string | null,"id": string | null,"note": string | null,"one_sided": boolean | null,"search_text": string | null,"space_ids": (string)[] | null,"title": string | null,"to_account_id": string | null,"to_amount": number | null,"to_currency": string | null,"type": Database["public"]['Enums']["transaction_type"] | null
+                    "category_id": string | null,"contributor_amount": number | null,"contributor_currency": string | null,"contributor_id": string | null,"counterparty_id": string | null,"created_at": string | null,"created_by": string | null,"date": string | null,"debt_amount": number | null,"debt_currency": string | null,"from_account_id": string | null,"from_amount": number | null,"from_currency": string | null,"gift": boolean | null,"id": string | null,"note": string | null,"one_sided": boolean | null,"search_text": string | null,"space_ids": (string)[] | null,"title": string | null,"to_account_id": string | null,"to_amount": number | null,"to_currency": string | null,"type": Database["public"]['Enums']["transaction_type"] | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -686,7 +692,7 @@ isOneToOne: false
 { Args: { "added_at": string,"space": string }; Returns: undefined
                            },
 "add_transaction":
-{ Args: { "account": string,"amount": number,"category": string,"contributor"?: string,"counterparty"?: string,"debt_currency"?: string,"note": string,"paid_in"?: string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
+{ Args: { "account": string,"amount": number,"category": string,"contributor"?: string,"counterparty"?: string,"debt_currency"?: string,"gift"?: boolean,"note": string,"paid_in"?: string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
                            },
 "budget_history":
 { Args: { "budget_id": string }; Returns: {
@@ -721,6 +727,9 @@ isOneToOne: false
 "changes_since":
 { Args: { "held_currencies": (string)[],"since": number }; Returns: Json
                            },
+"check_gift":
+{ Args: { "account": string,"gift": boolean,"to_account": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
+                           },
 "check_invite_code":
 { Args: { "event": Json }; Returns: Json
                            },
@@ -743,7 +752,7 @@ isOneToOne: false
 { Args: { "counterparty_color": Database["public"]['Enums']["color"],"counterparty_id"?: string,"counterparty_name": string,"space": string }; Returns: string
                            },
 "create_recurring_transaction":
-{ Args: { "account": string,"amount": number,"category": string,"ends_on": string,"every": number,"note": string,"record_first": boolean,"starts_on": string,"times": number,"title": string,"to_account": string,"to_amount": number,"transaction_type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"] }; Returns: string
+{ Args: { "account": string,"amount": number,"category": string,"ends_on": string,"every": number,"gift"?: boolean,"note": string,"record_first": boolean,"starts_on": string,"times": number,"title": string,"to_account": string,"to_amount": number,"transaction_type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"] }; Returns: string
                            },
 "create_space":
 { Args: { "member_ids": (string)[],"space_name": string,"starter_language"?: Database["public"]['Enums']["language"] }; Returns: string
@@ -793,6 +802,7 @@ isOneToOne: false
 "done": number,
 "ends_on": string | null,
 "every": number,
+"gift": boolean,
 "id": string,
 "note": string | null,
 "paused": boolean,
@@ -822,6 +832,7 @@ isOneToOne: false
 "done": number,
 "ends_on": string | null,
 "every": number,
+"gift": boolean,
 "id": string,
 "note": string | null,
 "paused": boolean,
@@ -851,6 +862,7 @@ isOneToOne: false
 "done": number,
 "ends_on": string | null,
 "every": number,
+"gift": boolean,
 "id": string,
 "note": string | null,
 "paused": boolean,
@@ -969,6 +981,7 @@ isOneToOne: false
 "from_account_id": string | null,
 "from_amount": number | null,
 "from_currency": string | null,
+"gift": boolean | null,
 "id": string | null,
 "note": string | null,
 "one_sided": boolean | null,
@@ -1031,10 +1044,10 @@ isOneToOne: false
 { Args: { "counterparty_color": Database["public"]['Enums']["color"],"counterparty_id": string,"counterparty_name": string }; Returns: undefined
                            },
 "update_recurring_transaction":
-{ Args: { "account": string,"amount": number,"category": string,"ends_on": string,"every": number,"note": string,"recurring_transaction_id": string,"restart": boolean,"seen_done": number,"starts_on": string,"times": number,"title": string,"to_account": string,"to_amount": number,"transaction_type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"] }; Returns: undefined
+{ Args: { "account": string,"amount": number,"category": string,"ends_on": string,"every": number,"gift"?: boolean,"note": string,"recurring_transaction_id": string,"restart": boolean,"seen_done": number,"starts_on": string,"times": number,"title": string,"to_account": string,"to_amount": number,"transaction_type": Database["public"]['Enums']["transaction_type"],"unit": Database["public"]['Enums']["repeat_unit"] }; Returns: undefined
                            },
 "update_transaction":
-{ Args: { "account": string,"amount": number,"category": string,"contributor"?: string,"counterparty"?: string,"debt_currency"?: string,"note": string,"paid_in"?: string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
+{ Args: { "account": string,"amount": number,"category": string,"contributor"?: string,"counterparty"?: string,"debt_currency"?: string,"gift"?: boolean,"note": string,"paid_in"?: string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
                            },
 "usable_account":
 { Args: { "account": string,"used_before": (string)[] }; Returns: {

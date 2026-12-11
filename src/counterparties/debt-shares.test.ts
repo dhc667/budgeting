@@ -189,6 +189,7 @@ function transaction(date: string, type: Transaction["type"]): Transaction {
     contributor_id: null,
     contributor_amount: null,
     contributor_currency: null,
+    gift: false,
     space_ids: ["space-1"],
     search_text: "",
   };

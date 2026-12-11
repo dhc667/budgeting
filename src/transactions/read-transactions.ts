@@ -193,7 +193,7 @@ function transactionOf(
   );
   const counterparty = visible.find(({ ledger }) => ledger.kind === "counterparty");
   const contributor = visible.find(({ ledger }) => ledger.kind === "contributor");
-  const { id, date, title, note, created_by, created_at } = transaction;
+  const { id, date, title, note, created_by, created_at, gift } = transaction;
   return {
     id,
     date,
@@ -218,6 +218,7 @@ function transactionOf(
     contributor_id: contributor?.posting.ledger_account_id ?? null,
     contributor_amount: contributor ? Math.abs(contributor.posting.amount) : null,
     contributor_currency: contributor?.posting.currency ?? null,
+    gift,
   };
 }
 

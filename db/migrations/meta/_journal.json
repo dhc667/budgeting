@@ -323,6 +323,20 @@
       "when": 1796855044348,
       "tag": "0045_contributors",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796948433153,
+      "tag": "0046_gifts_and_private_owners",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796948433678,
+      "tag": "0047_gifts",
+      "breakpoints": true
     }
   ]
 }

@@ -3,13 +3,17 @@ import { useTranslation } from "react-i18next";
 import { localToday } from "../format/days";
 import { earliestMissing } from "../rates/convert-dated";
 import { useBackfillMissingRates } from "../rates/rate-queries";
+import { isPrivate } from "../spaces/space";
+import { Card } from "../ui/Card";
 import { ErrorText } from "../ui/ErrorText";
 import { IncomeVsExpense } from "./IncomeVsExpense";
 import { NetWorthChart } from "./NetWorthChart";
 import { lastMonths, thisMonth } from "./periods";
-import { categoryTotals, incomeVsExpense } from "./report-math";
+import { categoryTotals, incomeVsExpense, putInTotals } from "./report-math";
 import { type ReportData, useReportData } from "./report-queries";
 import { ByCategory, type FlowKind } from "./ByCategory";
+import { PeriodChoice } from "./PeriodChoice";
+import { WhoPutIn } from "./WhoPutIn";
 
 const monthsShown = 12;
 
@@ -28,6 +32,7 @@ export function ReportsScreen() {
 
 // The rates sync is nudged once for the whole screen, whichever report lacked a rate.
 function Reports({ data }: { data: ReportData }) {
+  const { t } = useTranslation();
   const [period, setPeriod] = useState(() => thisMonth(localToday()));
   const [kind, setKind] = useState<FlowKind>("expense");
   const byCategory = categoryTotals(data.flows, kind, period, data.conversion);
@@ -35,20 +40,40 @@ function Reports({ data }: { data: ReportData }) {
     () => incomeVsExpense(data.flows, lastMonths(monthsShown, localToday()), data.conversion),
     [data.flows, data.conversion],
   );
+  const sharedSpaces = data.spaces.filter((space) => !isPrivate(space));
+  const [pickedSpaceId, setPickedSpaceId] = useState<string | null>(null);
+  const putInSpace = sharedSpaces.find(({ id }) => id === pickedSpaceId) ?? sharedSpaces[0];
+  const putIn = putInSpace && putInTotals(data.putIn, putInSpace.id, period, data.conversion);
   useBackfillMissingRates(
-    earliestMissing(byCategory.missing, incomeExpense.missing, data.netWorth.missing),
+    earliestMissing(
+      byCategory.missing,
+      incomeExpense.missing,
+      data.netWorth.missing,
+      putIn?.missing ?? [],
+    ),
   );
 
   return (
     <>
+      <Card title={t("reports.period.title")}>
+        <PeriodChoice period={period} onChange={setPeriod} today={localToday()} />
+      </Card>
       <ByCategory
         report={byCategory}
         kind={kind}
         onKindChange={setKind}
         period={period}
-        onPeriodChange={setPeriod}
         data={data}
       />
+      {putInSpace && putIn && (
+        <WhoPutIn
+          report={putIn}
+          spaces={sharedSpaces}
+          spaceId={putInSpace.id}
+          onSpaceChange={setPickedSpaceId}
+          currency={data.conversion.currency}
+        />
+      )}
       <IncomeVsExpense report={incomeExpense} data={data} />
       <NetWorthChart data={data} />
     </>

@@ -89,6 +89,7 @@ export function asTransaction(rule: RecurringTransaction, accounts: Account[]): 
     contributor_id: null,
     contributor_amount: null,
     contributor_currency: null,
+    gift: rule.gift,
   };
 }
 

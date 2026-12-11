@@ -14,14 +14,17 @@
     "errors": {
       "loadFailed": "Não foi possível carregar os relatórios. Verifique sua conexão e tente de novo."
     },
-    "byCategory": {
-      "title": "Por categoria",
+    "period": {
+      "title": "Período",
       "from": "De",
       "to": "Até",
       "thisMonth": "Este mês",
       "lastMonth": "Mês passado",
       "thisYear": "Este ano",
-      "allTime": "Tudo",
+      "allTime": "Tudo"
+    },
+    "byCategory": {
+      "title": "Por categoria",
       "kind": "Tipo",
       "expense": "Despesas",
       "income": "Receitas",
@@ -51,6 +54,16 @@
       "afterDebtsAmount": "Após dívidas: {{amount}}",
       "none": "Nada registrado ainda.",
       "chart": "Gráfico de linhas do patrimônio líquido"
+    },
+    "putIn": {
+      "title": "Quem colocou o quê",
+      "hint": "Descontado o que cada um tirou de volta. Presentes e receitas não contam para ninguém.",
+      "space": "Espaço",
+      "none": "Ninguém colocou dinheiro neste espaço neste período.",
+      "chart": "Gráfico de barras do que cada pessoa colocou",
+      "person": "Quem",
+      "amount": "Colocou",
+      "share": "Parte"
     }
   },
   "instance": {
@@ -294,6 +307,8 @@
       "renamed": "{{actor}} renomeou “{{from}}” para “{{to}}”",
       "changed": "{{actor}} mudou “{{label}}” de {{was}} para {{now}}",
       "noteChanged": "{{actor}} mudou a observação de “{{label}}”",
+      "markedGift": "{{actor}} marcou “{{label}}” como presente",
+      "unmarkedGift": "{{actor}} tirou a marca de presente de “{{label}}”",
       "expense": "uma despesa de {{amount}} de “{{account}}” em “{{category}}”, em {{date}}",
       "refund": "um reembolso de {{amount}} para “{{account}}” de “{{category}}”, em {{date}}",
       "income": "uma receita de {{amount}} para “{{account}}” de “{{category}}”, em {{date}}",
@@ -317,6 +332,8 @@
       "deleted": "{{actor}} excluiu a transação recorrente “{{label}}”",
       "paused": "{{actor}} pausou a transação recorrente “{{label}}”",
       "resumed": "{{actor}} retomou a transação recorrente “{{label}}”",
+      "markedGift": "{{actor}} marcou “{{label}}” como presente",
+      "unmarkedGift": "{{actor}} tirou a marca de presente de “{{label}}”",
       "recorded": "{{actor}} registrou “{{label}}” de {{date}}",
       "skipped": "{{actor}} pulou “{{label}}” de {{date}}"
     },
@@ -518,6 +535,8 @@
       "type": "Tipo",
       "refund": "Reembolso",
       "refundHint": "Dinheiro que volta de uma compra. Reduz o que a categoria gastou.",
+      "gift": "Presente",
+      "giftHint": "Financia o espaço sem contar no que alguém colocou",
       "amount": "Valor",
       "account": "Conta",
       "paidFrom": "Pago com",

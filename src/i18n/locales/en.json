@@ -14,14 +14,17 @@
     "errors": {
       "loadFailed": "Couldn't load the reports. Check your connection and try again."
     },
-    "byCategory": {
-      "title": "By category",
+    "period": {
+      "title": "Period",
       "from": "From",
       "to": "To",
       "thisMonth": "This month",
       "lastMonth": "Last month",
       "thisYear": "This year",
-      "allTime": "All time",
+      "allTime": "All time"
+    },
+    "byCategory": {
+      "title": "By category",
       "kind": "Kind",
       "expense": "Expense",
       "income": "Income",
@@ -51,6 +54,16 @@
       "afterDebtsAmount": "After debts: {{amount}}",
       "none": "Nothing recorded yet.",
       "chart": "Net worth line chart"
+    },
+    "putIn": {
+      "title": "Who put in what",
+      "hint": "Net of what each took back out. Gifts and income count for no one.",
+      "space": "Space",
+      "none": "No one put money into this space in this period.",
+      "chart": "Bar chart of what each person put in",
+      "person": "Who",
+      "amount": "Put in",
+      "share": "Share"
     }
   },
   "instance": {
@@ -294,6 +307,8 @@
       "renamed": "{{actor}} renamed “{{from}}” to “{{to}}”",
       "changed": "{{actor}} changed “{{label}}” from {{was}} to {{now}}",
       "noteChanged": "{{actor}} changed the note of “{{label}}”",
+      "markedGift": "{{actor}} marked “{{label}}” as a gift",
+      "unmarkedGift": "{{actor}} unmarked “{{label}}” as a gift",
       "expense": "an expense of {{amount}} from “{{account}}” in “{{category}}”, on {{date}}",
       "refund": "a refund of {{amount}} into “{{account}}” from “{{category}}”, on {{date}}",
       "income": "an income of {{amount}} into “{{account}}” from “{{category}}”, on {{date}}",
@@ -317,6 +332,8 @@
       "deleted": "{{actor}} deleted the recurring transaction “{{label}}”",
       "paused": "{{actor}} paused the recurring transaction “{{label}}”",
       "resumed": "{{actor}} resumed the recurring transaction “{{label}}”",
+      "markedGift": "{{actor}} marked “{{label}}” as a gift",
+      "unmarkedGift": "{{actor}} unmarked “{{label}}” as a gift",
       "recorded": "{{actor}} recorded “{{label}}” due {{date}}",
       "skipped": "{{actor}} skipped “{{label}}” due {{date}}"
     },
@@ -518,6 +535,8 @@
       "type": "Type",
       "refund": "Refund",
       "refundHint": "Money coming back from a purchase. It lowers what the category spent.",
+      "gift": "Gift",
+      "giftHint": "Funds the space without counting toward what anyone put in",
       "amount": "Amount",
       "account": "Account",
       "paidFrom": "Paid from",

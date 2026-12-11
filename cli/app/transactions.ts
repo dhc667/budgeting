@@ -11,7 +11,9 @@ import {
   addTransaction,
   deleteTransaction,
   draftOf,
+  putsMoneyIn,
   restoreTransaction,
+  spaceKindOf,
   type TransactionDraft,
   updateTransaction,
 } from "../../src/transactions/transaction-writes.ts";
@@ -91,6 +93,7 @@ const transactionView: View<Transaction> = {
       json: (t) => t.space_ids,
       text: (t, { shortId }) => t.space_ids.map(shortId).join(", "),
     },
+    { name: "gift", json: (t) => t.gift },
     { name: "one_sided", json: (t) => t.one_sided },
     { name: "created_at", json: (t) => t.created_at },
     { name: "created_by", json: (t) => t.created_by },
@@ -293,6 +296,7 @@ function blankDraft(type: TransactionDraft["type"], date: string, account: Accou
     debtAmount: null,
     contributorId: null,
     paidIn: null,
+    gift: false,
   };
 }
 
@@ -411,6 +415,8 @@ function draftFrom(
     toAccountId === null ? undefined : directory.accountWithId(toAccountId).currency;
   const debtCurrency =
     values["debt-currency"] === undefined ? base.debtCurrency : values["debt-currency"];
+  const gift =
+    values.gift === undefined ? base.gift : choice(values.gift, ["yes", "no"], "--gift") === "yes";
   const draft: TransactionDraft = {
     type,
     date: values.date === undefined ? base.date : day(values.date, "--date"),
@@ -452,12 +458,23 @@ function draftFrom(
           ),
     contributorId,
     paidIn,
+    gift,
   };
+  if (gift && !putsMoneyIn(type, transferSides(draft, directory))) {
+    if (values.gift !== undefined) fail("Only money put into a shared space can be a gift.");
+    draft.gift = false;
+  }
   // Without a currency of its own, the debt is in the account's, and moves by the amount.
   if (draft.debtAmount !== null && draft.debtCurrency === null) {
     fail("--debt-amount needs --debt-currency.");
   }
   return draft;
+}
+
+function transferSides({ accountId, toAccountId }: TransactionDraft, directory: Directory) {
+  const kindOf = (id: string | null) =>
+    spaceKindOf(id === null ? undefined : directory.accountWithId(id).space_id, directory.spaces);
+  return { from: kindOf(accountId), to: kindOf(toAccountId) };
 }
 
 function categoryKindFor(type: TransactionDraft["type"]): CategoryKind {
@@ -603,7 +620,7 @@ function likeEscaped(text: string): string {
 const rangesPerRequest = 25;
 
 const columns =
-  "id, type, date, title, note, from_account_id, from_amount, from_currency, to_account_id, to_amount, to_currency, category_id, counterparty_id, debt_amount, debt_currency, contributor_id, contributor_amount, contributor_currency, space_ids, one_sided, created_at, created_by";
+  "id, type, date, title, note, from_account_id, from_amount, from_currency, to_account_id, to_amount, to_currency, category_id, counterparty_id, debt_amount, debt_currency, contributor_id, contributor_amount, contributor_currency, gift, space_ids, one_sided, created_at, created_by";
 
 const draftOptions = {
   type: { type: "string" },
@@ -620,6 +637,7 @@ const draftOptions = {
   "debt-amount": { type: "string" },
   contributor: { type: "string" },
   "paid-in": { type: "string" },
+  gift: { type: "string" },
 } satisfies ParseArgsOptionsConfig;
 
 type DraftValues = { [Option in keyof typeof draftOptions]?: string };
@@ -662,6 +680,7 @@ type TransactionRow = Pick<
   | "contributor_id"
   | "contributor_amount"
   | "contributor_currency"
+  | "gift"
   | "space_ids"
   | "one_sided"
   | "created_at"

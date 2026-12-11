@@ -66,6 +66,7 @@ function rule(id: string, created_at: string): RowOf<"recurring_transactions"> {
     times: null,
     done: 0,
     paused: false,
+    gift: false,
     version: 1,
   };
 }

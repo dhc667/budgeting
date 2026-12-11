@@ -47,9 +47,16 @@ function describeRecurringEdit(
         ? t("activity.recurring.paused", details)
         : t("activity.recurring.resumed", details),
     ];
-  return changedKeys.some((key) => hasChanged(entry, key))
+  const lines = changedKeys.some((key) => hasChanged(entry, key))
     ? [t("activity.recurring.changed", details)]
     : [];
+  if (before.gift !== after.gift)
+    lines.push(
+      after.gift
+        ? t("activity.recurring.markedGift", details)
+        : t("activity.recurring.unmarkedGift", details),
+    );
+  return lines;
 }
 
 function labelOf(snapshot: Snapshot, { categories, t }: Phrasing): string {
@@ -78,6 +85,7 @@ function snapshotOf(row: Json): Snapshot | null {
     },
     done,
     paused: memberOf(row, "paused") === true,
+    gift: memberOf(row, "gift") === true,
   };
 }
 
@@ -104,4 +112,5 @@ type Snapshot = {
   schedule: Schedule;
   done: number;
   paused: boolean;
+  gift: boolean;
 };

@@ -14,14 +14,17 @@
     "errors": {
       "loadFailed": "No se pudieron cargar los reportes. Revisa tu conexión e inténtalo de nuevo."
     },
-    "byCategory": {
-      "title": "Por categoría",
+    "period": {
+      "title": "Período",
       "from": "Desde",
       "to": "Hasta",
       "thisMonth": "Este mes",
       "lastMonth": "Mes pasado",
       "thisYear": "Este año",
-      "allTime": "Todo",
+      "allTime": "Todo"
+    },
+    "byCategory": {
+      "title": "Por categoría",
       "kind": "Tipo",
       "expense": "Gastos",
       "income": "Ingresos",
@@ -51,6 +54,16 @@
       "afterDebtsAmount": "Después de deudas: {{amount}}",
       "none": "Aún no hay nada registrado.",
       "chart": "Gráfico de líneas del patrimonio neto"
+    },
+    "putIn": {
+      "title": "Quién puso qué",
+      "hint": "Neto de lo que cada uno se llevó de vuelta. Los regalos y los ingresos no cuentan para nadie.",
+      "space": "Espacio",
+      "none": "Nadie puso dinero en este espacio en este período.",
+      "chart": "Gráfico de barras de lo que puso cada persona",
+      "person": "Quién",
+      "amount": "Puso",
+      "share": "Parte"
     }
   },
   "instance": {
@@ -294,6 +307,8 @@
       "renamed": "{{actor}} renombró “{{from}}” a “{{to}}”",
       "changed": "{{actor}} cambió “{{label}}” de {{was}} a {{now}}",
       "noteChanged": "{{actor}} cambió la nota de “{{label}}”",
+      "markedGift": "{{actor}} marcó “{{label}}” como regalo",
+      "unmarkedGift": "{{actor}} quitó la marca de regalo de “{{label}}”",
       "expense": "un gasto de {{amount}} desde “{{account}}” en “{{category}}”, el {{date}}",
       "refund": "un reembolso de {{amount}} a “{{account}}” desde “{{category}}”, el {{date}}",
       "income": "un ingreso de {{amount}} a “{{account}}” desde “{{category}}”, el {{date}}",
@@ -317,6 +332,8 @@
       "deleted": "{{actor}} eliminó el movimiento recurrente “{{label}}”",
       "paused": "{{actor}} pausó el movimiento recurrente “{{label}}”",
       "resumed": "{{actor}} reanudó el movimiento recurrente “{{label}}”",
+      "markedGift": "{{actor}} marcó “{{label}}” como regalo",
+      "unmarkedGift": "{{actor}} quitó la marca de regalo de “{{label}}”",
       "recorded": "{{actor}} registró “{{label}}” del {{date}}",
       "skipped": "{{actor}} omitió “{{label}}” del {{date}}"
     },
@@ -518,6 +535,8 @@
       "type": "Tipo",
       "refund": "Reembolso",
       "refundHint": "Dinero que vuelve de una compra. Reduce lo gastado en la categoría.",
+      "gift": "Regalo",
+      "giftHint": "Financia el espacio sin contar en lo que alguien puso",
       "amount": "Monto",
       "account": "Cuenta",
       "paidFrom": "Pagado con",

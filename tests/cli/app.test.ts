@@ -192,6 +192,55 @@ describe("the app CLI, signed in", () => {
     expect(balances()).toEqual({ Cash: 0 });
   });
 
+  it("marks money moved into a shared space as a gift, and refuses one moved back out", () => {
+    const family = uniqueName("Family");
+    added(["spaces", "add", "--name", family]);
+    added(["accounts", "add", "--name", "Cash", "--currency", "USD", "--opening-amount", "50"]);
+    added(["accounts", "add", "--space", family, "--name", "Joint", "--currency", "USD"]);
+    const transfer = ["transactions", "add", "--type", "transfer", "--amount", "20"];
+
+    added(transfer.concat(["--account", "Cash", "--to-account", "Joint", "--gift", "yes"]));
+    const back = app(
+      transfer.concat(["--account", "Joint", "--to-account", "Cash", "--gift", "yes"]),
+    );
+
+    expect(json(app(["transactions", "list", "--space", family, "--json", "amount,gift"]))).toEqual(
+      [{ amount: 20, gift: true }],
+    );
+    expect([back.status, back.stderr.trim()]).toEqual([
+      1,
+      "Only money put into a shared space can be a gift.",
+    ]);
+  });
+
+  it("clears a gift when an edit stops it putting money in, unless --gift yes is passed", () => {
+    const family = uniqueName("Family");
+    added(["spaces", "add", "--name", family]);
+    added(["accounts", "add", "--name", "Cash", "--currency", "USD", "--opening-amount", "50"]);
+    added(["accounts", "add", "--name", "Wallet", "--currency", "USD"]);
+    added(["accounts", "add", "--space", family, "--name", "Joint", "--currency", "USD"]);
+    const gift = added(
+      ["transactions", "add", "--type", "transfer", "--amount", "20", "--account", "Cash"].concat([
+        "--to-account",
+        "Joint",
+        "--gift",
+        "yes",
+      ]),
+    );
+
+    const kept = app(["transactions", "update", gift, "--to-account", "Wallet", "--gift", "yes"]);
+    added(["transactions", "update", gift, "--to-account", "Wallet"]);
+
+    expect([kept.status, kept.stderr.trim()]).toEqual([
+      1,
+      "Only money put into a shared space can be a gift.",
+    ]);
+    expect(json(app(["transactions", "list", "--json", "amount,gift"]))).toContainEqual({
+      amount: 20,
+      gift: false,
+    });
+  });
+
   it("refuses an account more than one space has by that name, listing them", () => {
     const family = uniqueName("Family");
     added(["spaces", "add", "--name", family]);
