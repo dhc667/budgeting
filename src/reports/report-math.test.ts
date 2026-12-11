@@ -4,9 +4,18 @@ import { netWorth } from "../rates/net-worth";
 import type { DateRange } from "../format/days";
 import type { DisplayConversion } from "../rates/convert-dated";
 import { allTime } from "./periods";
-import { categoryTotals, incomeVsExpense, netWorthSeries, putInTotals } from "./report-math";
+import {
+  categoryTotals,
+  incomeVsExpense,
+  netWorthSeries,
+  type PutInReport,
+  putInTotals,
+  type SettleWay,
+} from "./report-math";
 import type { CategoryFlow, FlowCategory, Movement } from "./read-reports";
 import type { PutIn } from "./read-put-in";
+import type { Settling } from "./read-settling";
+import type { TargetShare } from "../spaces/target-shares";
 
 const usd = { code: "USD", decimals: 2 };
 const currencies = [usd, { code: "EUR", decimals: 2 }, { code: "CUP", decimals: 2 }];
@@ -340,17 +349,12 @@ describe("who put in what", () => {
   const january = { from: "2026-01-01", to: "2026-01-31" };
 
   it("nets what each person put in over the period, biggest first, with their share", () => {
-    const result = putInTotals(
-      [
-        putIn({ who: "Ana", amount: 300 }),
-        putIn({ who: "Ana", amount: -100 }),
-        putIn({ who: "Grandma", amount: 600 }),
-        putIn({ who: "Ana", amount: 1000, day: "2026-02-01" }),
-      ],
-      "family",
-      january,
-      display,
-    );
+    const result = whoPutIn([
+      putIn({ who: "Ana", amount: 300 }),
+      putIn({ who: "Ana", amount: -100 }),
+      putIn({ who: "Grandma", amount: 600 }),
+      putIn({ who: "Ana", amount: 1000, day: "2026-02-01" }),
+    ]);
 
     expect(result.people).toEqual([
       expect.objectContaining({ name: "Grandma", amount: 600, share: 0.75 }),
@@ -359,12 +363,10 @@ describe("who put in what", () => {
   });
 
   it("gives whoever took out more than they put in no share", () => {
-    const result = putInTotals(
-      [putIn({ who: "Ana", amount: 400 }), putIn({ who: "Grandma", amount: -100 })],
-      "family",
-      january,
-      display,
-    );
+    const result = whoPutIn([
+      putIn({ who: "Ana", amount: 400 }),
+      putIn({ who: "Grandma", amount: -100 }),
+    ]);
 
     expect(result.people).toEqual([
       expect.objectContaining({ name: "Ana", amount: 400, share: 1 }),
@@ -373,21 +375,120 @@ describe("who put in what", () => {
   });
 
   it("converts at each day's rate and leaves out other spaces and whoever nets to nothing", () => {
-    const result = putInTotals(
-      [
-        putIn({ who: "Ana", amount: 100, currency: "EUR" }),
-        putIn({ who: "Grandma", amount: 50 }),
-        putIn({ who: "Grandma", amount: -50 }),
-        putIn({ who: "Ana", amount: 999, spaceId: "trip" }),
-      ],
-      "family",
-      january,
-      display,
-    );
+    const result = whoPutIn([
+      putIn({ who: "Ana", amount: 100, currency: "EUR" }),
+      putIn({ who: "Grandma", amount: 50 }),
+      putIn({ who: "Grandma", amount: -50 }),
+      putIn({ who: "Ana", amount: 999, spaceId: "trip" }),
+    ]);
 
     expect(result.people).toEqual([expect.objectContaining({ name: "Ana", amount: 200 })]);
   });
+
+  it("lists everyone with a target share, even with nothing put in", () => {
+    const result = whoPutIn([putIn({ who: "Ana", amount: 100 })], {
+      shares: [share("Ana"), share("Bea")],
+    });
+
+    expect(result.people.map(({ name, amount }) => [name, amount])).toEqual([
+      ["Ana", 100],
+      ["Bea", 0],
+    ]);
+  });
+
+  it("settles to the target shares, emptying the accounts, by putting in or taking out", () => {
+    const evenly = { shares: [share("Ana"), share("Bea")] };
+    const entries = [putIn({ who: "Ana", amount: 1000 }), putIn({ who: "Bea", amount: 600 })];
+
+    expect(moves(whoPutIn(entries, evenly))).toEqual([
+      ["Ana", 0.5, -200],
+      ["Bea", 0.5, 200],
+    ]);
+    expect(moves(whoPutIn(entries, { ...evenly, balances: [usdHeld(100)] }))).toEqual([
+      ["Ana", 0.5, -250],
+      ["Bea", 0.5, 150],
+    ]);
+  });
+
+  it("settles by only putting in, up to whoever is furthest above their share", () => {
+    const result = whoPutIn(
+      [putIn({ who: "Ana", amount: 1000 }), putIn({ who: "Bea", amount: 600 })],
+      { shares: [share("Ana"), share("Bea")], balances: [usdHeld(100)], way: "onlyPutIn" },
+    );
+
+    expect(moves(result)).toEqual([
+      ["Ana", 0.5, 0],
+      ["Bea", 0.5, 400],
+    ]);
+  });
+
+  it("splits by the weights of the target shares", () => {
+    const result = whoPutIn([putIn({ who: "Ana", amount: 300 })], {
+      shares: [share("Ana", 2), share("Bea", 1)],
+    });
+
+    expect(moves(result)).toEqual([
+      ["Ana", 2 / 3, -100],
+      ["Bea", 1 / 3, 100],
+    ]);
+  });
+
+  it("leaves whoever has no target share out of settling", () => {
+    const result = whoPutIn(
+      [putIn({ who: "Cleo", amount: 500 }), putIn({ who: "Ana", amount: 100 })],
+      { shares: [share("Ana"), share("Bea")] },
+    );
+
+    expect(moves(result)).toEqual([
+      ["Cleo", null, null],
+      ["Ana", 0.5, -50],
+      ["Bea", 0.5, 50],
+    ]);
+  });
+
+  it("converts what the accounts hold at today's rate", () => {
+    const result = whoPutIn([], {
+      shares: [share("Ana")],
+      balances: [{ currency: "EUR", amount: 100 }],
+      today: "2026-02-10",
+    });
+
+    expect(result.balance).toBe(400);
+    expect(moves(result)).toEqual([["Ana", 1, -400]]);
+  });
+
+  // January's report for the family space, settling by putting in or taking out unless told.
+  function whoPutIn(
+    entries: PutIn[],
+    {
+      shares = [],
+      balances = [],
+      way = "putInOrTakeOut",
+      today = "2026-01-31",
+    }: Partial<Omit<Settling, "spaceId">> & { way?: SettleWay; today?: string } = {},
+  ) {
+    return putInTotals(
+      entries,
+      { spaceId: "family", shares, balances },
+      january,
+      display,
+      way,
+      today,
+    );
+  }
 });
+
+function moves({ people }: PutInReport) {
+  return people.map(({ name, target, move }) => [name, target, move]);
+}
+
+function share(name: string, weight = 1): TargetShare {
+  return { who: { id: name, name, kind: "user" }, weight };
+}
+
+function usdHeld(amount: number) {
+  return { currency: "USD", amount };
+}
 
 function putIn({
   who,

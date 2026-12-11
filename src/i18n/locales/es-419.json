@@ -63,7 +63,17 @@
       "chart": "Gráfico de barras de lo que puso cada persona",
       "person": "Quién",
       "amount": "Puso",
-      "share": "Parte"
+      "share": "Parte · objetivo",
+      "settleWay": "Cómo saldar",
+      "putInOrTakeOut": "Poner o sacar",
+      "onlyPutIn": "Solo poner",
+      "putInOrTakeOutHint": "Lo que cada uno pondría o sacaría para que el reparto coincida con las partes objetivo y las cuentas queden vacías. Hoy tienen {{balance}}, sin contar las que quedan fuera del saldo.",
+      "onlyPutInHint": "Lo que cada uno pondría para que el reparto coincida con las partes objetivo, sin que nadie saque dinero.",
+      "settle": "Para saldar",
+      "ofTarget": "{{share}} · {{target}}",
+      "putsIn": "pone {{amount}}",
+      "takesOut": "saca {{amount}}",
+      "even": "a mano"
     }
   },
   "instance": {
@@ -253,6 +263,12 @@
       "nameBlank": "El nombre del espacio no puede quedar vacío.",
       "nameTaken": "Ya hay un espacio llamado {{name}}.",
       "nameReserved": "{{name}} es como se llama el espacio privado de cada uno. Elige otro nombre."
+    },
+    "targetShares": {
+      "title": "Partes objetivo",
+      "explained": "Qué parte del dinero del espacio le toca a cada uno, frente a los demás: 60 y 40 lo reparten 60/40. Quien llega empieza en el promedio. Quién puso qué, en Reportes, muestra cómo saldar hasta ahí.",
+      "wholeNumber": "Cada parte es un número entero mayor que cero.",
+      "save": "Guardar partes"
     }
   },
   "activity": {
@@ -267,7 +283,8 @@
       "added": "{{actor}} agregó a {{member}}",
       "removed": "{{actor}} quitó a {{member}}",
       "left": "{{actor}} salió",
-      "accountDeleted": "Se eliminó la cuenta de un miembro"
+      "accountDeleted": "Se eliminó la cuenta de un miembro",
+      "targetShare": "{{actor}} puso la parte objetivo de {{member}} en {{share}}"
     },
     "deletedUser": "un usuario eliminado",
     "account": {
@@ -277,7 +294,9 @@
       "currencyChanged": "{{actor}} cambió la moneda de “{{name}}” de {{from}} a {{to}}",
       "archived": "{{actor}} archivó “{{name}}”",
       "unarchived": "{{actor}} desarchivó “{{name}}”",
-      "deleted": "{{actor}} eliminó la cuenta “{{name}}”"
+      "deleted": "{{actor}} eliminó la cuenta “{{name}}”",
+      "keptOutOfSettling": "{{actor}} dejó {{name}} fuera del saldo",
+      "broughtIntoSettling": "{{actor}} incluyó {{name}} en el saldo"
     },
     "openingBalance": {
       "set": "{{actor}} fijó el saldo inicial de “{{account}}” en {{amount}}, al {{date}}",
@@ -356,7 +375,8 @@
       "added": "{{actor}} agregó el aportante “{{name}}”",
       "renamed": "{{actor}} cambió el nombre del aportante “{{from}}” a “{{to}}”",
       "recolored": "{{actor}} cambió el color de “{{name}}”",
-      "deleted": "{{actor}} eliminó el aportante “{{name}}”"
+      "deleted": "{{actor}} eliminó el aportante “{{name}}”",
+      "targetShare": "{{actor}} puso la parte objetivo de {{name}} en {{share}}"
     }
   },
   "accounts": {
@@ -418,6 +438,13 @@
       "deleteFailed": "No se pudo eliminar esta cuenta. Revisa tu conexión e inténtalo de nuevo.",
       "nameTaken": "Este espacio ya tiene una cuenta llamada {{name}}.",
       "nameTakenArchived": "Este espacio ya tiene una cuenta archivada llamada {{name}}."
+    },
+    "settling": {
+      "title": "Saldar",
+      "explained": "Saldar en Quién puso qué cuenta con vaciar esta cuenta. Déjala fuera, como una reserva, para que su saldo quede como está.",
+      "keptOut": "Esta cuenta queda fuera del saldo: saldar deja su saldo como está.",
+      "keepOut": "Dejar fuera del saldo",
+      "bringIn": "Incluir en el saldo"
     }
   },
   "categories": {

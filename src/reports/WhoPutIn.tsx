@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   Bar,
@@ -18,8 +19,9 @@ import type { Space } from "../spaces/space-queries";
 import { Card, EmptyState } from "../ui/Card";
 import { SelectField } from "../ui/SelectField";
 import { ChartFrame } from "./ChartFrame";
+import { ChoiceTabs } from "./ChoiceTabs";
 import { axisProps, noAnimation, series, tooltipStyle, useChartMoney } from "./chart-style";
-import type { PutInReport } from "./report-math";
+import type { PutInReport, SettleWay } from "./report-math";
 import { Unconverted } from "./Unconverted";
 
 // Bars rather than a pie, since whoever took out more than they put in has a bar below zero.
@@ -28,12 +30,16 @@ export function WhoPutIn({
   spaces,
   spaceId,
   onSpaceChange,
+  settleWay,
+  onSettleWayChange,
   currency,
 }: {
   report: PutInReport;
   spaces: readonly Space[];
   spaceId: string;
   onSpaceChange: (spaceId: string) => void;
+  settleWay: SettleWay;
+  onSettleWayChange: (way: SettleWay) => void;
   currency: Currency;
 }) {
   const { t } = useTranslation();
@@ -67,6 +73,16 @@ export function WhoPutIn({
           ))}
         </SelectField>
       )}
+      <ChoiceTabs
+        label={t("reports.putIn.settleWay")}
+        choices={settleWays}
+        chosen={settleWay}
+        onChange={onSettleWayChange}
+        nameOf={(way) => settleWayName(way, t)}
+      />
+      <p className="text-sm text-zinc-500">
+        {settleWayHint(settleWay, format.money(report.balance, currency), t)}
+      </p>
       {people.length === 0 ? (
         <EmptyState>{t("reports.putIn.none")}</EmptyState>
       ) : (
@@ -106,6 +122,7 @@ export function WhoPutIn({
                 <th className="py-1 font-medium">{t("reports.putIn.person")}</th>
                 <th className="py-1 text-right font-medium">{t("reports.putIn.amount")}</th>
                 <th className="py-1 text-right font-medium">{t("reports.putIn.share")}</th>
+                <th className="py-1 text-right font-medium">{t("reports.putIn.settle")}</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
@@ -120,7 +137,12 @@ export function WhoPutIn({
                     {format.money(person.amount, currency)}
                   </td>
                   <td className="py-2 text-right text-zinc-500">
-                    {person.share === null ? "" : format.percent(person.share)}
+                    {shareText(person, format.percent, t)}
+                  </td>
+                  <td className="py-2 text-right">
+                    {person.move === null
+                      ? ""
+                      : moveText(person.move, format.money(Math.abs(person.move), currency), t)}
                   </td>
                 </tr>
               ))}
@@ -131,6 +153,43 @@ export function WhoPutIn({
       <Unconverted missing={report.missing} />
     </Card>
   );
+}
+
+const settleWays: readonly SettleWay[] = ["putInOrTakeOut", "onlyPutIn"];
+
+function settleWayName(way: SettleWay, t: TFunction): string {
+  switch (way) {
+    case "putInOrTakeOut":
+      return t("reports.putIn.putInOrTakeOut");
+    case "onlyPutIn":
+      return t("reports.putIn.onlyPutIn");
+  }
+}
+
+function settleWayHint(way: SettleWay, balance: string, t: TFunction): string {
+  switch (way) {
+    case "putInOrTakeOut":
+      return t("reports.putIn.putInOrTakeOutHint", { balance });
+    case "onlyPutIn":
+      return t("reports.putIn.onlyPutInHint");
+  }
+}
+
+function shareText(
+  { share, target }: PutInReport["people"][number],
+  percent: (fraction: number) => string,
+  t: TFunction,
+): string {
+  const shown = share === null ? "–" : percent(share);
+  return target === null
+    ? shown
+    : t("reports.putIn.ofTarget", { share: shown, target: percent(target) });
+}
+
+function moveText(move: number, amount: string, t: TFunction): string {
+  if (move > 0) return t("reports.putIn.putsIn", { amount });
+  if (move < 0) return t("reports.putIn.takesOut", { amount });
+  return t("reports.putIn.even");
 }
 
 const barHeight = 36;

@@ -123,6 +123,17 @@ _Avoid_: contribution, share, balance
 **Gift**:
 Money put into a shared space that funds it without counting as anyone's: a transfer from a private space, money chipped in, or an expense paid by a contributor, always as a whole transaction. Nothing taken back out is a gift.
 
+**Target share**:
+The part of a shared space's money a member or contributor should carry, as a whole-number weight against the others' in the space: 60 and 40 split it 60/40. The space's first members start at 1, and whoever joins later at the average of everyone's, so a space splits evenly until someone changes a share.
+_Avoid_: percentage, quota
+
+**Settle**:
+To bring what each person put in over a period to their target share. Putting in or taking out, everyone moves money until the accounts are empty, but for those kept out of settling. Only putting in, nobody takes money out, and the total grows to the least at which nobody is above their share. Settling is worked out, never recorded: the transactions that do it are put in like any others.
+_Avoid_: balance, even out
+
+**Kept out of settling**:
+An account in a shared space whose balance settling leaves as it is, such as a reserve.
+
 **Unsynced transaction**:
 A transaction recorded on a device without a connection that the instance hasn't accepted yet. It counts in that device's balances and can be changed or discarded until it is sent. One the instance refuses stays unsynced, with the reason, until it is fixed or discarded.
 _Avoid_: pending, queued, offline transaction

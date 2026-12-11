@@ -82,6 +82,8 @@ const food: Ledger = {
   position: 0,
   archived: false,
   created_at: "2026-01-01T00:00:00+00:00",
+  target_share: null,
+  kept_out_of_settling: false,
   came_with_space: false,
   version: 1,
 };

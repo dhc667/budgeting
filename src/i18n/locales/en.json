@@ -63,7 +63,17 @@
       "chart": "Bar chart of what each person put in",
       "person": "Who",
       "amount": "Put in",
-      "share": "Share"
+      "share": "Share · target",
+      "settleWay": "How to settle",
+      "putInOrTakeOut": "Put in or take out",
+      "onlyPutIn": "Only put in",
+      "putInOrTakeOutHint": "What each would put in or take out so that the split matches the target shares and the accounts end up empty. Today they hold {{balance}}, apart from those kept out of settling.",
+      "onlyPutInHint": "What each would put in so that the split matches the target shares, without anyone taking money out.",
+      "settle": "To settle",
+      "ofTarget": "{{share}} · {{target}}",
+      "putsIn": "puts in {{amount}}",
+      "takesOut": "takes out {{amount}}",
+      "even": "even"
     }
   },
   "instance": {
@@ -253,6 +263,12 @@
       "nameBlank": "A space's name can't be blank.",
       "nameTaken": "There's already a space named {{name}}.",
       "nameReserved": "{{name}} is what everyone's private space is called. Pick another name."
+    },
+    "targetShares": {
+      "title": "Target shares",
+      "explained": "What part of the space's money each should carry, against the others: 60 and 40 split it 60/40. Someone new starts at the average. Who put in what, in Reports, shows how to settle up to it.",
+      "wholeNumber": "Each share is a whole number above zero.",
+      "save": "Save shares"
     }
   },
   "activity": {
@@ -267,7 +283,8 @@
       "added": "{{actor}} added {{member}}",
       "removed": "{{actor}} removed {{member}}",
       "left": "{{actor}} left",
-      "accountDeleted": "A member's account was deleted"
+      "accountDeleted": "A member's account was deleted",
+      "targetShare": "{{actor}} set {{member}}'s target share to {{share}}"
     },
     "deletedUser": "a deleted user",
     "account": {
@@ -277,7 +294,9 @@
       "currencyChanged": "{{actor}} changed the currency of “{{name}}” from {{from}} to {{to}}",
       "archived": "{{actor}} archived “{{name}}”",
       "unarchived": "{{actor}} unarchived “{{name}}”",
-      "deleted": "{{actor}} deleted the account “{{name}}”"
+      "deleted": "{{actor}} deleted the account “{{name}}”",
+      "keptOutOfSettling": "{{actor}} kept {{name}} out of settling",
+      "broughtIntoSettling": "{{actor}} brought {{name}} into settling"
     },
     "openingBalance": {
       "set": "{{actor}} set the opening balance of “{{account}}” to {{amount}}, as of {{date}}",
@@ -356,7 +375,8 @@
       "added": "{{actor}} added the contributor “{{name}}”",
       "renamed": "{{actor}} renamed the contributor “{{from}}” to “{{to}}”",
       "recolored": "{{actor}} changed the color of “{{name}}”",
-      "deleted": "{{actor}} deleted the contributor “{{name}}”"
+      "deleted": "{{actor}} deleted the contributor “{{name}}”",
+      "targetShare": "{{actor}} set {{name}}'s target share to {{share}}"
     }
   },
   "accounts": {
@@ -418,6 +438,13 @@
       "deleteFailed": "Couldn't delete this account. Check your connection and try again.",
       "nameTaken": "This space already has an account named {{name}}.",
       "nameTakenArchived": "This space already has an archived account named {{name}}."
+    },
+    "settling": {
+      "title": "Settling",
+      "explained": "Settling up in Who put in what counts on emptying this account. Keep it out, as for a reserve, to leave its balance as it is.",
+      "keptOut": "This account is kept out of settling: settling up leaves its balance as it is.",
+      "keepOut": "Keep out of settling",
+      "bringIn": "Bring into settling"
     }
   },
   "categories": {

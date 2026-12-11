@@ -131,6 +131,7 @@ function account(id: string, spaceId: string): Account {
     currency: "USD",
     color: "slate",
     archived: false,
+    kept_out_of_settling: false,
     balance: 0,
     created_at: "2026-01-01T00:00:00Z",
     has_transactions: false,

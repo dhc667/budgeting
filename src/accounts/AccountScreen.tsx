@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { localToday } from "../format/days";
 import { useMoney } from "../money/use-money";
 import { afterSuccess } from "../query-client";
-import { spaceName } from "../spaces/space";
+import { isPrivate, spaceName } from "../spaces/space";
 import { useSpaces } from "../spaces/space-queries";
 import { BackLink } from "../ui/BackLink";
 import { Button } from "../ui/Button";
@@ -16,6 +16,7 @@ import {
   type Account,
   useArchiveAccount,
   useDeleteAccount,
+  useKeepOutOfSettling,
   useUpdateAccount,
 } from "./account-queries";
 import { AccountForm } from "./AccountForm";
@@ -56,6 +57,7 @@ export function AccountScreen() {
         <ScreenLink to={`/accounts/${account.id}/history`} label={t("accounts.history")} />
       </ScreenLinks>
       <EditCard account={account} />
+      {space && !isPrivate(space) && <SettlingCard account={account} />}
       <ArchiveCard account={account} />
       <DeleteCard account={account} />
     </div>
@@ -82,6 +84,32 @@ function EditCard({ account }: { account: Account }) {
         mutation={updateAccount}
         onSave={(details) => updateAccount.mutate(details)}
       />
+    </Card>
+  );
+}
+
+function SettlingCard({ account }: { account: Account }) {
+  const { t } = useTranslation();
+  const keepOut = useKeepOutOfSettling(account.id);
+
+  return (
+    <Card title={t("accounts.settling.title")}>
+      <p className="text-sm text-zinc-500">
+        {account.kept_out_of_settling
+          ? t("accounts.settling.keptOut")
+          : t("accounts.settling.explained")}
+      </p>
+      <Button
+        variant="secondary"
+        disabled={keepOut.isPending}
+        onClick={() => keepOut.mutate(!account.kept_out_of_settling)}
+        className="self-start"
+      >
+        {account.kept_out_of_settling
+          ? t("accounts.settling.bringIn")
+          : t("accounts.settling.keepOut")}
+      </Button>
+      {keepOut.error && <ErrorText>{t("accounts.errors.saveFailed")}</ErrorText>}
     </Card>
   );
 }

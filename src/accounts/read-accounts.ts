@@ -66,7 +66,17 @@ function indexAccountRows({ ledger_accounts, postings, transactions }: AccountRo
 }
 
 function accountOf(
-  { id, space_id, name, currency, color, position, archived, created_at }: RowOf<"ledger_accounts">,
+  {
+    id,
+    space_id,
+    name,
+    currency,
+    color,
+    position,
+    archived,
+    kept_out_of_settling,
+    created_at,
+  }: RowOf<"ledger_accounts">,
   { postingsOf, openingTransactionIds, dateOf }: AccountIndex,
 ): Account | null {
   if (name === null || currency === null || color === null) return null;
@@ -80,6 +90,7 @@ function accountOf(
     color,
     position,
     archived,
+    kept_out_of_settling,
     created_at,
     balance: own.reduce((sum, { amount }) => sum + amount, 0),
     opening_balance: opening?.amount ?? 0,

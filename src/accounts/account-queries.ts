@@ -6,6 +6,7 @@ import {
   archiveAccount,
   createAccount,
   deleteAccount,
+  keepOutOfSettling,
   reorderAccounts,
   updateAccount,
 } from "./account-writes";
@@ -36,6 +37,11 @@ export function useUpdateAccount(accountId: string) {
 export function useArchiveAccount(accountId: string) {
   const supabase = useSupabase();
   return useCopyMutation((archived: boolean) => archiveAccount(supabase, accountId, archived));
+}
+
+export function useKeepOutOfSettling(accountId: string) {
+  const supabase = useSupabase();
+  return useCopyMutation((keptOut: boolean) => keepOutOfSettling(supabase, accountId, keptOut));
 }
 
 export function useDeleteAccount(accountId: string) {
