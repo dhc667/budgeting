@@ -225,10 +225,13 @@ export const spaceMembers = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
+    // A weight: what part of a shared space's money the member should carry, against the others'.
+    targetShare: integer("target_share").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("space_members_version_idx").on(t.version),
+    check("member_target_share_above_zero", sql`${t.targetShare} > 0`),
     unique("one_membership_per_user").on(t.spaceId, t.userId),
     index("space_members_user_id_idx").on(t.userId),
     pgPolicy("members see who else is a member", {
@@ -334,10 +337,19 @@ export const ledgerAccounts = pgTable(
     builtIn: builtInCategory("built_in"),
     position: integer().notNull().default(0),
     archived: boolean().notNull().default(false),
+    // A contributor's weight, as a member's on space_members.
+    targetShare: integer("target_share"),
+    // Settling a shared space leaves such an account's balance as it is, as for a reserve.
+    keptOutOfSettling: boolean("kept_out_of_settling").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("ledger_accounts_version_idx").on(t.version),
+    check(
+      "target_share_only_on_contributors",
+      sql`(${t.kind} = 'contributor') = (${t.targetShare} is not null)`,
+    ),
+    check("contributor_target_share_above_zero", sql`${t.targetShare} > 0`),
     check(
       "named_unless_opening_balance_or_built_in",
       sql`(${t.kind} = 'opening_balance' or ${t.builtIn} is not null) = (${t.name} is null)`,

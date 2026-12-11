@@ -63,7 +63,17 @@
       "chart": "Gráfico de barras do que cada pessoa colocou",
       "person": "Quem",
       "amount": "Colocou",
-      "share": "Parte"
+      "share": "Parte · meta",
+      "settleWay": "Como acertar",
+      "putInOrTakeOut": "Colocar ou tirar",
+      "onlyPutIn": "Só colocar",
+      "putInOrTakeOutHint": "O que cada um colocaria ou tiraria para que a divisão bata com as partes-meta e as contas fiquem vazias. Hoje elas têm {{balance}}, sem contar as que ficam fora do acerto.",
+      "onlyPutInHint": "O que cada um colocaria para que a divisão bata com as partes-meta, sem ninguém tirar dinheiro.",
+      "settle": "Para acertar",
+      "ofTarget": "{{share}} · {{target}}",
+      "putsIn": "coloca {{amount}}",
+      "takesOut": "tira {{amount}}",
+      "even": "quite"
     }
   },
   "instance": {
@@ -253,6 +263,12 @@
       "nameBlank": "O nome do espaço não pode ficar em branco.",
       "nameTaken": "Já existe um espaço chamado {{name}}.",
       "nameReserved": "{{name}} é o nome do espaço privado de cada um. Escolha outro nome."
+    },
+    "targetShares": {
+      "title": "Partes-meta",
+      "explained": "Que parte do dinheiro do espaço cabe a cada um, frente aos outros: 60 e 40 dividem 60/40. Quem chega começa na média. Quem colocou o quê, em Relatórios, mostra como acertar até ela.",
+      "wholeNumber": "Cada parte é um número inteiro maior que zero.",
+      "save": "Salvar partes"
     }
   },
   "activity": {
@@ -267,7 +283,8 @@
       "added": "{{actor}} adicionou {{member}}",
       "removed": "{{actor}} removeu {{member}}",
       "left": "{{actor}} saiu",
-      "accountDeleted": "A conta de um membro foi excluída"
+      "accountDeleted": "A conta de um membro foi excluída",
+      "targetShare": "{{actor}} definiu a parte-meta de {{member}} como {{share}}"
     },
     "deletedUser": "um usuário excluído",
     "account": {
@@ -277,7 +294,9 @@
       "currencyChanged": "{{actor}} mudou a moeda de “{{name}}” de {{from}} para {{to}}",
       "archived": "{{actor}} arquivou “{{name}}”",
       "unarchived": "{{actor}} desarquivou “{{name}}”",
-      "deleted": "{{actor}} excluiu a conta “{{name}}”"
+      "deleted": "{{actor}} excluiu a conta “{{name}}”",
+      "keptOutOfSettling": "{{actor}} deixou {{name}} fora do acerto",
+      "broughtIntoSettling": "{{actor}} incluiu {{name}} no acerto"
     },
     "openingBalance": {
       "set": "{{actor}} definiu o saldo inicial de “{{account}}” como {{amount}}, em {{date}}",
@@ -356,7 +375,8 @@
       "added": "{{actor}} adicionou o participante “{{name}}”",
       "renamed": "{{actor}} renomeou o participante “{{from}}” para “{{to}}”",
       "recolored": "{{actor}} mudou a cor de “{{name}}”",
-      "deleted": "{{actor}} excluiu o participante “{{name}}”"
+      "deleted": "{{actor}} excluiu o participante “{{name}}”",
+      "targetShare": "{{actor}} definiu a parte-meta de {{name}} como {{share}}"
     }
   },
   "accounts": {
@@ -418,6 +438,13 @@
       "deleteFailed": "Não foi possível excluir esta conta. Verifique sua conexão e tente de novo.",
       "nameTaken": "Este espaço já tem uma conta chamada {{name}}.",
       "nameTakenArchived": "Este espaço já tem uma conta arquivada chamada {{name}}."
+    },
+    "settling": {
+      "title": "Acerto",
+      "explained": "Acertar em Quem colocou o quê conta com esvaziar esta conta. Deixe-a de fora, como uma reserva, para que o saldo fique como está.",
+      "keptOut": "Esta conta fica fora do acerto: acertar deixa o saldo dela como está.",
+      "keepOut": "Deixar fora do acerto",
+      "bringIn": "Incluir no acerto"
     }
   },
   "categories": {

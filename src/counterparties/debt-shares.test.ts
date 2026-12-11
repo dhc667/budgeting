@@ -203,6 +203,7 @@ function account(id: string): Account {
     currency: "CUP",
     color: "blue",
     archived: false,
+    kept_out_of_settling: false,
     position: 0,
     balance: 0,
     has_transactions: true,

@@ -73,7 +73,8 @@ type Mine = {
   account: string;
   category: string;
   counterparty: string;
-  // In a shared space of Ana's alone: a private space has no contributors.
+  // A shared space of Ana's alone, and a contributor in it: a private space has no contributors.
+  shared: string;
   contributor: string;
   transaction: string;
   debt: string;
@@ -154,6 +155,7 @@ async function fillPrivateSpace(user: User): Promise<Mine> {
     account,
     category: category.data,
     counterparty,
+    shared: ownShared,
     contributor,
     transaction,
     debt,
@@ -321,6 +323,8 @@ const writes: Record<string, Write> = {
     }),
   set_budget_exclusions: (user, { transaction, budget }) =>
     user.client.rpc("set_budget_exclusions", { transaction_id: transaction, budget_ids: [budget] }),
+  set_target_shares: (user, { shared, contributor }) =>
+    user.client.rpc("set_target_shares", { space: shared, people: [contributor], shares: [5] }),
   skip_recurring_transaction: (user, { recurring }) =>
     user.client.rpc("skip_recurring_transaction", {
       recurring_transaction_id: recurring,
@@ -371,10 +375,17 @@ const writes: Record<string, Write> = {
 };
 
 const tableWrites: Write[] = [
-  (user, { account }) => user.client.from("accounts").update({ archived: true }).eq("id", account),
+  (user, { account }) =>
+    user.client
+      .from("accounts")
+      .update({ archived: true, kept_out_of_settling: true })
+      .eq("id", account),
   (user, { account }) => user.client.from("accounts").delete().eq("id", account),
   (user, { account }) =>
-    user.client.from("ledger_accounts").update({ archived: true, position: 0 }).eq("id", account),
+    user.client
+      .from("ledger_accounts")
+      .update({ archived: true, position: 0, kept_out_of_settling: true })
+      .eq("id", account),
   (user, { account }) => user.client.from("ledger_accounts").delete().eq("id", account),
   (user, { space, category }) =>
     user.client.from("budgets").insert({

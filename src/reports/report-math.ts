@@ -9,6 +9,7 @@ import {
 import { inPeriod, monthKey } from "./periods";
 import type { CategoryFlow, FlowCategory, Movement } from "./read-reports";
 import type { Person, PutIn } from "./read-put-in";
+import type { Settling } from "./read-settling";
 
 export function categoryTotals(
   flows: readonly CategoryFlow[],
@@ -155,17 +156,23 @@ export function netWorthSeries(
 }
 
 // A share is of what was put in all told, so whoever took out more than they put in has none.
+// Everyone with a target share is listed, even with nothing put in, so that they can be told
+// what to move.
 export function putInTotals(
   putIn: readonly PutIn[],
-  spaceId: string,
+  settling: Settling,
   period: DateRange,
   conversion: DisplayConversion,
+  way: SettleWay,
+  today: string,
 ): PutInReport {
   const missing: MissingRate[] = [];
-  const totals = new Map<string, Person & { amount: number }>();
+  const totals = new Map<string, Person & { amount: number }>(
+    settling.shares.map(({ who }) => [who.id, { ...who, amount: 0 }]),
+  );
 
   for (const entry of putIn) {
-    if (entry.spaceId !== spaceId || !inPeriod(entry.day, period)) continue;
+    if (entry.spaceId !== settling.spaceId || !inPeriod(entry.day, period)) continue;
     const amount = inDisplayCurrency(entry.amount, entry.currency, entry.day, conversion, missing);
     if (amount === undefined) continue;
     const total = totals.get(entry.who.id) ?? { ...entry.who, amount: 0 };
@@ -173,14 +180,64 @@ export function putInTotals(
     totals.set(entry.who.id, total);
   }
 
-  const people = [...totals.values()].filter(({ amount }) => amount !== 0);
+  const weights = new Map(settling.shares.map(({ who, weight }) => [who.id, weight]));
+  const people = [...totals.values()].filter(({ id, amount }) => amount !== 0 || weights.has(id));
   const allPutIn = people.reduce((sum, { amount }) => sum + Math.max(amount, 0), 0);
+  const balance = settling.balances.reduce(
+    (sum, { currency, amount }) =>
+      sum + (inDisplayCurrency(amount, currency, today, conversion, missing) ?? 0),
+    0,
+  );
+  const moves = settle(people, weights, way, balance);
+
   return {
     people: people
       .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
-      .map((person) => ({ ...person, share: person.amount > 0 ? person.amount / allPutIn : null })),
+      .map((person) => ({
+        ...person,
+        share: person.amount > 0 ? person.amount / allPutIn : null,
+        ...(moves.get(person.id) ?? { target: null, move: null }),
+      })),
+    balance,
     missing: earliestMissing(missing),
   };
+}
+
+// Each target share's holder moves what makes their part of the total their share of it. Putting
+// in or taking out, the total is what was put in less what the accounts settled still hold, as
+// they end up empty. Only putting in, it is the least at which nobody is above their share.
+function settle(
+  people: readonly (Person & { amount: number })[],
+  weights: ReadonlyMap<string, number>,
+  way: SettleWay,
+  balance: number,
+): Map<string, { target: number; move: number }> {
+  const settled = people.flatMap((person) => {
+    const weight = weights.get(person.id);
+    return weight === undefined ? [] : [{ ...person, weight }];
+  });
+  const allWeight = settled.reduce((sum, { weight }) => sum + weight, 0);
+  const shared = settled.map((person) => ({ ...person, target: person.weight / allWeight }));
+  const total = settledTotal(shared, way, balance);
+  return new Map(
+    shared.map(({ id, amount, target }) => [
+      id,
+      { target, move: Math.round(target * total - amount) || 0 },
+    ]),
+  );
+}
+
+function settledTotal(
+  people: readonly { amount: number; target: number }[],
+  way: SettleWay,
+  balance: number,
+): number {
+  switch (way) {
+    case "putInOrTakeOut":
+      return people.reduce((sum, { amount }) => sum + amount, 0) - balance;
+    case "onlyPutIn":
+      return Math.max(...people.map(({ amount, target }) => amount / target));
+  }
 }
 
 function inDisplayCurrency(
@@ -226,6 +283,20 @@ export type NetWorthSeries = { points: NetWorthPoint[]; missing: MissingRate[]; 
 
 export type NetWorthPoint = { day: string; total: number; afterDebts: number };
 
-export type PutInReport = { people: PersonPutIn[]; missing: MissingRate[] };
+export type PutInReport = {
+  people: PersonPutIn[];
+  // What the accounts settled hold today.
+  balance: number;
+  missing: MissingRate[];
+};
 
-type PersonPutIn = Person & { amount: number; share: number | null };
+// `target` is the target share, of 1, and `move` what to put in, or take out when below zero.
+// Both are null for whoever has no target share.
+type PersonPutIn = Person & {
+  amount: number;
+  share: number | null;
+  target: number | null;
+  move: number | null;
+};
+
+export type SettleWay = "putInOrTakeOut" | "onlyPutIn";

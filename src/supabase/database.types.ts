@@ -173,14 +173,14 @@ isOneToOne: false
                   ]
                 },"ledger_accounts": {
                   Row: {
-                    "archived": boolean,"built_in": Database["public"]['Enums']["built_in_category"] | null,"color": Database["public"]['Enums']["color"] | null,"created_at": string,"currency": string | null,"icon": string | null,"id": string,"kind": Database["public"]['Enums']["ledger_account_kind"],"name": string | null,"parent_id": string | null,"position": number,"space_id": string,"version": number,"came_with_space": boolean | null
+                    "archived": boolean,"built_in": Database["public"]['Enums']["built_in_category"] | null,"color": Database["public"]['Enums']["color"] | null,"created_at": string,"currency": string | null,"icon": string | null,"id": string,"kept_out_of_settling": boolean,"kind": Database["public"]['Enums']["ledger_account_kind"],"name": string | null,"parent_id": string | null,"position": number,"space_id": string,"target_share": number | null,"version": number,"came_with_space": boolean | null
                   }
                   ComputedFields: "came_with_space"
                   Insert: {
-                    "archived"?: boolean,"built_in"?: Database["public"]['Enums']["built_in_category"] | null,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string,"currency"?: string | null,"icon"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["ledger_account_kind"],"name"?: string | null,"parent_id"?: string | null,"position"?: number,"space_id": string,"version"?: number
+                    "archived"?: boolean,"built_in"?: Database["public"]['Enums']["built_in_category"] | null,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string,"currency"?: string | null,"icon"?: string | null,"id"?: string,"kept_out_of_settling"?: boolean,"kind": Database["public"]['Enums']["ledger_account_kind"],"name"?: string | null,"parent_id"?: string | null,"position"?: number,"space_id": string,"target_share"?: number | null,"version"?: number
                   }
                   Update: {
-                    "archived"?: boolean,"built_in"?: Database["public"]['Enums']["built_in_category"] | null,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string,"currency"?: string | null,"icon"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["ledger_account_kind"],"name"?: string | null,"parent_id"?: string | null,"position"?: number,"space_id"?: string,"version"?: number
+                    "archived"?: boolean,"built_in"?: Database["public"]['Enums']["built_in_category"] | null,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string,"currency"?: string | null,"icon"?: string | null,"id"?: string,"kept_out_of_settling"?: boolean,"kind"?: Database["public"]['Enums']["ledger_account_kind"],"name"?: string | null,"parent_id"?: string | null,"position"?: number,"space_id"?: string,"target_share"?: number | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -367,14 +367,14 @@ isOneToOne: false
                   ]
                 },"space_members": {
                   Row: {
-                    "created_at": string,"id": string,"space_id": string,"user_id": string,"version": number
+                    "created_at": string,"id": string,"space_id": string,"target_share": number,"user_id": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"space_id": string,"user_id": string,"version"?: number
+                    "created_at"?: string,"id"?: string,"space_id": string,"target_share"?: number,"user_id": string,"version"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"space_id"?: string,"user_id"?: string,"version"?: number
+                    "created_at"?: string,"id"?: string,"space_id"?: string,"target_share"?: number,"user_id"?: string,"version"?: number
                   }
                   Relationships: [
                     {
@@ -476,14 +476,14 @@ isOneToOne: false
           Views: {
             "accounts": {
                   Row: {
-                    "archived": boolean | null,"balance": number | null,"color": Database["public"]['Enums']["color"] | null,"created_at": string | null,"currency": string | null,"has_transactions": boolean | null,"id": string | null,"name": string | null,"opening_balance": number | null,"opening_date": string | null,"position": number | null,"space_id": string | null
+                    "archived": boolean | null,"balance": number | null,"color": Database["public"]['Enums']["color"] | null,"created_at": string | null,"currency": string | null,"has_transactions": boolean | null,"id": string | null,"kept_out_of_settling": boolean | null,"name": string | null,"opening_balance": number | null,"opening_date": string | null,"position": number | null,"space_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "archived"?: boolean | null,"balance"?: never,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string | null,"currency"?: string | null,"has_transactions"?: never,"id"?: string | null,"name"?: string | null,"opening_balance"?: never,"opening_date"?: never,"position"?: number | null,"space_id"?: string | null
+                           "archived"?: boolean | null,"balance"?: never,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string | null,"currency"?: string | null,"has_transactions"?: never,"id"?: string | null,"kept_out_of_settling"?: boolean | null,"name"?: string | null,"opening_balance"?: never,"opening_date"?: never,"position"?: number | null,"space_id"?: string | null
                          }
                         Update: {
-                           "archived"?: boolean | null,"balance"?: never,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string | null,"currency"?: string | null,"has_transactions"?: never,"id"?: string | null,"name"?: string | null,"opening_balance"?: never,"opening_date"?: never,"position"?: number | null,"space_id"?: string | null
+                           "archived"?: boolean | null,"balance"?: never,"color"?: Database["public"]['Enums']["color"] | null,"created_at"?: string | null,"currency"?: string | null,"has_transactions"?: never,"id"?: string | null,"kept_out_of_settling"?: boolean | null,"name"?: string | null,"opening_balance"?: never,"opening_date"?: never,"position"?: number | null,"space_id"?: string | null
                          }
                         Relationships: [
                     {
@@ -693,6 +693,9 @@ isOneToOne: false
                            },
 "add_transaction":
 { Args: { "account": string,"amount": number,"category": string,"contributor"?: string,"counterparty"?: string,"debt_currency"?: string,"gift"?: boolean,"note": string,"paid_in"?: string,"title": string,"to_account": string,"to_amount": number,"transaction_date": string,"transaction_id": string,"transaction_type": Database["public"]['Enums']["transaction_type"] }; Returns: undefined
+                           },
+"average_target_share":
+{ Args: { "space": string }; Returns: number
                            },
 "budget_history":
 { Args: { "budget_id": string }; Returns: {
@@ -952,6 +955,9 @@ isOneToOne: false
 "set_opening_balance":
 { Args: { "account": Omit<Database["public"]['Tables']["ledger_accounts"]['Row'], Database["public"]['Tables']["ledger_accounts"]['ComputedFields']>,"opening_amount": number,"opening_date": string }; Returns: undefined
                            },
+"set_target_shares":
+{ Args: { "people": (string)[],"shares": (number)[],"space": string }; Returns: undefined
+                           },
 "skip_recurring_transaction":
 { Args: { "occurrence": number,"recurring_transaction_id": string }; Returns: undefined
                            },
@@ -1058,11 +1064,13 @@ isOneToOne: false
 "currency": string | null,
 "icon": string | null,
 "id": string,
+"kept_out_of_settling": boolean,
 "kind": Database["public"]['Enums']["ledger_account_kind"],
 "name": string | null,
 "parent_id": string | null,
 "position": number,
 "space_id": string,
+"target_share": number | null,
 "version": number
             }
                           SetofOptions: {

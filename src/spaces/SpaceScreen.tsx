@@ -18,6 +18,7 @@ import { ScreenLink, ScreenLinks } from "../ui/ScreenLinks";
 import { SelectField } from "../ui/SelectField";
 import { useNameField } from "../ui/name-field";
 import { isPrivate, nameClashMessage, nameErrorMessage, spaceName } from "./space";
+import { TargetSharesCard } from "./TargetSharesCard";
 import {
   type Space,
   useAddMember,
@@ -53,6 +54,7 @@ export function SpaceScreen() {
           <RenameForm space={space} />
           <MembersCard space={space} />
           <ContributorsCard spaceId={space.id} />
+          <TargetSharesCard spaceId={space.id} />
           <CategoriesCard spaceId={space.id} />
           <ActivityLink space={space} />
           <DeleteCard space={space} />

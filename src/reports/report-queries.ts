@@ -11,6 +11,7 @@ import type { Space } from "../spaces/space-queries";
 import { useCopyQuery } from "../sync/copy-query";
 import { type PutIn, readPutIn } from "./read-put-in";
 import { type CategoryFlow, readCategoryFlows, readMovements } from "./read-reports";
+import { readSettling, type Settling } from "./read-settling";
 import { type NetWorthSeries, netWorthSeries } from "./report-math";
 
 // `data` is undefined until everything the reports need has loaded.
@@ -25,16 +26,25 @@ export function useReportData(): { data: ReportData | undefined; failed: boolean
     readMovements(rows, spaceIds),
   );
   const putInQuery = useCopyQuery(["reports", "putIn"], ({ rows }) => readPutIn(rows));
+  const settlingQuery = useCopyQuery(["reports", "settling"], ({ rows }) => readSettling(rows));
   const { data: flows } = flowsQuery;
   const { data: putIn } = putInQuery;
+  const { data: settling } = settlingQuery;
   const { data: movements } = movementsQuery;
   const { data: currencies } = useCurrencies();
   const { data: profile } = useProfile();
   const displayCurrency = useDisplayCurrency();
 
   const dated = useMemo(
-    () => [...(flows ?? []), ...(movements ?? []), ...(putIn ?? [])],
-    [flows, movements, putIn],
+    () => [
+      ...(flows ?? []),
+      ...(movements ?? []),
+      ...(putIn ?? []),
+      ...(settling ?? []).flatMap(({ balances }) =>
+        balances.map(({ currency }) => ({ currency, day: localToday() })),
+      ),
+    ],
+    [flows, movements, putIn, settling],
   );
   const historyQuery = useRateHistory(profile?.display_currency ?? "USD", dated);
   const { data: history } = historyQuery;
@@ -52,15 +62,15 @@ export function useReportData(): { data: ReportData | undefined; failed: boolean
     [movements, conversion],
   );
 
-  const failed = [flowsQuery, movementsQuery, putInQuery, historyQuery].some(
+  const failed = [flowsQuery, movementsQuery, putInQuery, settlingQuery, historyQuery].some(
     ({ error }) => error !== null,
   );
   const data = useMemo(
     () =>
-      spaces && flows && putIn && conversion && netWorth
-        ? { spaces, flows, putIn, conversion, netWorth }
+      spaces && flows && putIn && settling && conversion && netWorth
+        ? { spaces, flows, putIn, settling, conversion, netWorth }
         : undefined,
-    [spaces, flows, putIn, conversion, netWorth],
+    [spaces, flows, putIn, settling, conversion, netWorth],
   );
   return { data, failed };
 }
@@ -69,6 +79,7 @@ export type ReportData = {
   spaces: Space[];
   flows: CategoryFlow[];
   putIn: PutIn[];
+  settling: Settling[];
   conversion: DisplayConversion;
   netWorth: NetWorthSeries;
 };

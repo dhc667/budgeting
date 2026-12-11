@@ -101,6 +101,15 @@ function describeMembershipChange(
         ? []
         : [t("activity.member.added", { actor, member: member ?? t("activity.deletedUser") })];
     case "update":
+      return hasChanged(entry, "target_share")
+        ? [
+            t("activity.member.targetShare", {
+              actor,
+              member: member ?? t("activity.deletedUser"),
+              share: memberOf(entry.new, "target_share"),
+            }),
+          ]
+        : [];
     case "restore":
       return [];
     case "delete":
@@ -153,6 +162,14 @@ function describePersonChange(
           }),
         );
       if (hasChanged(entry, "color")) lines.push(t(`activity.${kind}.recolored`, { actor, name }));
+      if (hasChanged(entry, "target_share"))
+        lines.push(
+          t("activity.contributor.targetShare", {
+            actor,
+            name,
+            share: memberOf(entry.new, "target_share"),
+          }),
+        );
       return lines;
     }
   }
@@ -185,6 +202,12 @@ function describeAccountChange(entry: Activity, actor: string, { t }: Phrasing):
           memberOf(entry.new, "archived") === true
             ? t("activity.account.archived", { actor, name })
             : t("activity.account.unarchived", { actor, name }),
+        );
+      if (changed("kept_out_of_settling"))
+        lines.push(
+          memberOf(entry.new, "kept_out_of_settling") === true
+            ? t("activity.account.keptOutOfSettling", { actor, name })
+            : t("activity.account.broughtIntoSettling", { actor, name }),
         );
       return lines;
     }

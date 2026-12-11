@@ -10,6 +10,7 @@ import { spaceName } from "../spaces/space";
 import { TransactionList } from "../transactions/TransactionList";
 import { Card, EmptyState } from "../ui/Card";
 import { CategoryPie } from "./CategoryPie";
+import { ChoiceTabs } from "./ChoiceTabs";
 import type { CategoryFlow } from "./read-reports";
 import type { CategoryAmount, CategoryReport, CategoryTotal } from "./report-math";
 import type { ReportData } from "./report-queries";
@@ -105,29 +106,18 @@ function chosenSlice(chosen: Chosen | null, bySubcategory: boolean): string | nu
 
 function KindChoice({ kind, onChange }: { kind: FlowKind; onChange: (kind: FlowKind) => void }) {
   const { t } = useTranslation();
-  const kinds: FlowKind[] = ["expense", "income"];
-
   return (
-    <div
-      role="tablist"
-      aria-label={t("reports.byCategory.kind")}
-      className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800"
-    >
-      {kinds.map((each) => (
-        <button
-          key={each}
-          type="button"
-          role="tab"
-          aria-selected={each === kind}
-          onClick={() => onChange(each)}
-          className="h-10 rounded-lg font-medium text-zinc-600 aria-selected:bg-white aria-selected:text-zinc-900 aria-selected:shadow-sm dark:text-zinc-400 dark:aria-selected:bg-zinc-900 dark:aria-selected:text-zinc-100"
-        >
-          {kindName(each, t)}
-        </button>
-      ))}
-    </div>
+    <ChoiceTabs
+      label={t("reports.byCategory.kind")}
+      choices={kinds}
+      chosen={kind}
+      onChange={onChange}
+      nameOf={(each) => kindName(each, t)}
+    />
   );
 }
+
+const kinds: readonly FlowKind[] = ["expense", "income"];
 
 function PieOptions({
   onClear,

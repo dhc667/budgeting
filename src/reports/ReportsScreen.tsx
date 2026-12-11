@@ -13,6 +13,7 @@ import { categoryTotals, incomeVsExpense, putInTotals } from "./report-math";
 import { type ReportData, useReportData } from "./report-queries";
 import { ByCategory, type FlowKind } from "./ByCategory";
 import { PeriodChoice } from "./PeriodChoice";
+import { useSettleWay } from "./settle-way";
 import { WhoPutIn } from "./WhoPutIn";
 
 const monthsShown = 12;
@@ -43,7 +44,10 @@ function Reports({ data }: { data: ReportData }) {
   const sharedSpaces = data.spaces.filter((space) => !isPrivate(space));
   const [pickedSpaceId, setPickedSpaceId] = useState<string | null>(null);
   const putInSpace = sharedSpaces.find(({ id }) => id === pickedSpaceId) ?? sharedSpaces[0];
-  const putIn = putInSpace && putInTotals(data.putIn, putInSpace.id, period, data.conversion);
+  const [settleWay, setSettleWay] = useSettleWay();
+  const settling = data.settling.find(({ spaceId }) => spaceId === putInSpace?.id);
+  const putIn =
+    settling && putInTotals(data.putIn, settling, period, data.conversion, settleWay, localToday());
   useBackfillMissingRates(
     earliestMissing(
       byCategory.missing,
@@ -71,6 +75,8 @@ function Reports({ data }: { data: ReportData }) {
           spaces={sharedSpaces}
           spaceId={putInSpace.id}
           onSpaceChange={setPickedSpaceId}
+          settleWay={settleWay}
+          onSettleWayChange={setSettleWay}
           currency={data.conversion.currency}
         />
       )}

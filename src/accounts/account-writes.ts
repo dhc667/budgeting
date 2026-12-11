@@ -32,6 +32,18 @@ export async function archiveAccount(supabase: AppSupabase, accountId: string, a
   if (error) throw error;
 }
 
+export async function keepOutOfSettling(
+  supabase: AppSupabase,
+  accountId: string,
+  keptOut: boolean,
+) {
+  const { error } = await supabase
+    .from("accounts")
+    .update({ kept_out_of_settling: keptOut })
+    .eq("id", accountId);
+  if (error) throw error;
+}
+
 export async function deleteAccount(supabase: AppSupabase, accountId: string) {
   const { error } = await supabase.from("accounts").delete().eq("id", accountId);
   if (error) throw error;

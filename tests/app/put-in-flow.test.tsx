@@ -5,6 +5,7 @@ import {
   addAccount,
   choose,
   createSharedSpace,
+  goHome,
   recordTransaction,
   openNewTransaction,
   openSignedIn,
@@ -19,7 +20,7 @@ afterEach(cleanup);
 afterAll(() => sql.end());
 
 describe("who put in what", () => {
-  it("shows what each person put into a shared space, leaving gifts out", async () => {
+  it("shows what each person put into a shared space, leaving gifts out, and how to settle evenly", async () => {
     const { ana } = await familyWithWallet();
     await addContributor("Mom");
     await momChippedIn("100");
@@ -29,8 +30,8 @@ describe("who put in what", () => {
     const rows = await putInRows();
 
     expect(rows).toEqual([
-      [ana, "$300.00", "75%"],
-      ["Mom", "$100.00", "25%"],
+      [ana, "$300.00", "75% · 50%", "takes out $375.00"],
+      ["Mom", "$100.00", "25% · 50%", "takes out $175.00"],
     ]);
   });
 
@@ -41,8 +42,53 @@ describe("who put in what", () => {
     await transfer({ from: "Cash", to: "Wallet", amount: "25" });
 
     expect(await putInRows()).toEqual([
-      ["Mom", "$40.00", "100%"],
-      [ana, "-$25.00", ""],
+      ["Mom", "$40.00", "100% · 50%", "takes out $90.00"],
+      [ana, "-$25.00", "– · 50%", "takes out $25.00"],
+    ]);
+  });
+
+  it("settles to the target shares set on the space's screen, leaving a reserve as it is", async () => {
+    const { ana, family } = await familyWithWallet();
+    await addAccount({ name: "Reserve", openingBalance: "3000", space: family });
+    await user.click(screen.getByRole("button", { name: "Keep out of settling" }));
+    await screen.findByRole("button", { name: "Bring into settling" });
+    await addContributor("Mom");
+    await setTargetShares({ [ana]: "3", Mom: "1" });
+    await transfer({ from: "Wallet", to: "Cash", amount: "300" });
+
+    expect(await putInRows()).toEqual([
+      [ana, "$300.00", "100% · 75%", "takes out $375.00"],
+      ["Mom", "$0.00", "– · 25%", "takes out $25.00"],
+    ]);
+  });
+
+  it("tells the space's activity who changed a target share or kept an account out", async () => {
+    const { ana, family } = await familyWithWallet();
+    await addAccount({ name: "Reserve", openingBalance: "3000", space: family });
+    await user.click(screen.getByRole("button", { name: "Keep out of settling" }));
+    await screen.findByRole("button", { name: "Bring into settling" });
+    await addContributor("Mom");
+    await setTargetShares({ Mom: "2" });
+
+    await user.click(screen.getByRole("link", { name: "Activity" }));
+
+    expect(await screen.findByText(`${ana} set Mom's target share to 2`)).toBeTruthy();
+    expect(screen.getByText(`${ana} kept Reserve out of settling`)).toBeTruthy();
+  });
+
+  it("settles by only putting in when chosen, and remembers the choice", async () => {
+    const { ana } = await familyWithWallet();
+    await addContributor("Mom");
+    await momChippedIn("100");
+    await transfer({ from: "Wallet", to: "Cash", amount: "300" });
+    await putInRows();
+
+    await user.click(screen.getByRole("tab", { name: "Only put in" }));
+    await goHome();
+
+    expect(await putInRows()).toEqual([
+      [ana, "$300.00", "75% · 50%", "even"],
+      ["Mom", "$100.00", "25% · 50%", "puts in $200.00"],
     ]);
   });
 
@@ -59,7 +105,7 @@ describe("who put in what", () => {
     await user.click(screen.getByRole("button", { name: "Last month" }));
 
     expect(byCategory.queryByRole("button", { name: /^Groceries/ })).toBeNull();
-    expect(putIn.queryByRole("table")).toBeNull();
+    expect(within(putIn.getByRole("table")).getAllByRole("cell")[0]?.textContent).toBe("$0.00");
     expect(screen.getAllByRole("button", { name: "Last month" })).toHaveLength(1);
   });
 
@@ -148,12 +194,28 @@ async function momChippedIn(amount: string) {
 }
 
 async function addContributor(name: string) {
-  await openSpaces();
-  const shared = await screen.findAllByRole("link", { name: /Family/ });
-  await user.click(defined(shared[0]));
+  await openFamily();
   const contributors = within(await screen.findByRole("region", { name: "Contributors" }));
   await user.click(contributors.getByRole("link", { name: "Add a contributor" }));
   await user.type(await screen.findByLabelText("Name"), name);
   await user.click(screen.getByRole("button", { name: "Add contributor" }));
   await screen.findByRole("heading", { name, level: 1 });
+}
+
+async function setTargetShares(shares: Record<string, string>) {
+  await openFamily();
+  const card = within(await screen.findByRole("region", { name: "Target shares" }));
+  for (const [name, share] of Object.entries(shares)) {
+    const field = await card.findByLabelText(name);
+    await user.clear(field);
+    await user.type(field, share);
+  }
+  await user.click(card.getByRole("button", { name: "Save shares" }));
+  await card.findByText("Saved.");
+}
+
+async function openFamily() {
+  await openSpaces();
+  const shared = await screen.findAllByRole("link", { name: /Family/ });
+  await user.click(defined(shared[0]));
 }

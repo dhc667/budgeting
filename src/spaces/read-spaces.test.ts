@@ -53,7 +53,14 @@ function space(id: string, name: string | null, private_owner: string | null = n
 }
 
 function member(id: string, space_id: string, user_id: string) {
-  return { id, space_id, user_id, created_at: "2026-01-01T00:00:00+00:00", version: 1 };
+  return {
+    id,
+    space_id,
+    user_id,
+    target_share: 1,
+    created_at: "2026-01-01T00:00:00+00:00",
+    version: 1,
+  };
 }
 
 function entry(id: number, space_id: string): RowOf<"activity"> {
