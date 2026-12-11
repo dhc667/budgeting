@@ -61,6 +61,7 @@ export function draftOf(transaction: DraftSource, categories: Category[]): Trans
     debtAmount: debtExchanged ? transaction.debt_amount : null,
     contributorId: transaction.contributor_id,
     paidIn: paidByContributor ? transaction.contributor_currency : null,
+    gift: transaction.gift,
   };
 }
 
@@ -82,6 +83,7 @@ function draftArgs(draft: TransactionDraft) {
     debt_currency: otherSide === "counterparty" ? draft.debtCurrency : null,
     contributor: usesContributor(draft.type) ? draft.contributorId : null,
     paid_in: paidByContributor ? draft.paidIn : null,
+    gift: canBeGift(draft.type) && draft.gift,
   };
 }
 
@@ -142,6 +144,44 @@ export function usesContributor(type: TransactionType): boolean {
   }
 }
 
+// Money reaching a shared space from outside it: from a contributor, or from someone's private
+// space. Only that can be a gift.
+export function putsMoneyIn(
+  type: TransactionType,
+  transferred: { from: SpaceKind | undefined; to: SpaceKind | undefined },
+): boolean {
+  if (!canBeGift(type)) return false;
+  return type !== "transfer" || (transferred.from === "private" && transferred.to === "shared");
+}
+
+// The kind of the space an account is in; unknown when the account or its space isn't known.
+export function spaceKindOf(
+  spaceId: string | undefined,
+  spaces: readonly { id: string; private: boolean }[],
+): SpaceKind | undefined {
+  const space = spaces.find(({ id }) => id === spaceId);
+  if (space === undefined) return undefined;
+  return space.private ? "private" : "shared";
+}
+
+function canBeGift(type: TransactionType): boolean {
+  switch (type) {
+    case "transfer":
+    case "chipped_in":
+    case "paid_by":
+      return true;
+    case "expense":
+    case "refund":
+    case "income":
+    case "given":
+    case "received":
+    case "forgave":
+    case "forgiven":
+    case "given_back":
+      return false;
+  }
+}
+
 // A forgiven debt both reaches and leaves its account, by the same amount. What a contributor paid
 // has no account.
 function leavesAccount(type: TransactionType): boolean {
@@ -193,6 +233,7 @@ type DraftSource = Pick<
   | "contributor_id"
   | "contributor_amount"
   | "contributor_currency"
+  | "gift"
 >;
 
 type Category = Pick<Database["public"]["Views"]["categories"]["Row"], "id" | "kind">;
@@ -224,4 +265,7 @@ export type TransactionDraft = {
   debtAmount: number | null;
   contributorId: string | null;
   paidIn: string | null;
+  gift: boolean;
 };
+
+export type SpaceKind = "private" | "shared";

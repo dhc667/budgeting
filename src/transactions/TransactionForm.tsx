@@ -19,6 +19,7 @@ import { useProfile } from "../profile/profile-queries";
 import type { Schedule } from "../recurring/schedule";
 import { scheduleFrom } from "../recurring/schedule-form";
 import { ScheduleFields } from "../recurring/ScheduleFields";
+import { isPrivate } from "../spaces/space";
 import { useShownSpaces } from "../spaces/space-picker";
 import { type Space, useSpaces } from "../spaces/space-queries";
 import { isRaisedException, refusalReason } from "../supabase/errors";
@@ -48,6 +49,8 @@ import {
   type AccountDraft,
   draftOf,
   otherSideOf,
+  putsMoneyIn,
+  spaceKindOf,
   type TransactionDraft,
   type TransactionType,
   usesContributor,
@@ -201,6 +204,7 @@ function LoadedTransactionForm({
   );
   const [date, setDate] = useState(initial.date);
   const [note, setNote] = useState(initial.note);
+  const [gift, setGift] = useState(initial.gift);
   const isRule = saving.kind === "rule";
   const [repeatChecked, setRepeatChecked] = useState(isRule);
   const [excludedBudgetIds, setExcludedBudgetIds] = useState(
@@ -225,6 +229,14 @@ function LoadedTransactionForm({
   // Recurring transactions don't give or receive money, nor involve contributors, yet.
   const repeats = tab !== "debt" && !usesContributor(type);
   const repeating = repeatChecked && repeats;
+  const spaceKinds = spaces.map(({ id, private_owner }) => ({
+    id,
+    private: isPrivate({ private_owner }),
+  }));
+  const offersGift = putsMoneyIn(type, {
+    from: spaceKindOf(account?.space_id, spaceKinds),
+    to: spaceKindOf(toAccount?.space_id, spaceKinds),
+  });
   // Until the user picks one, the currency of an account in the contributor's space.
   const paidCurrency =
     paidIn ??
@@ -282,6 +294,7 @@ function LoadedTransactionForm({
     toAccountId: toAccount?.id ?? null,
     contributorId: contributor?.id ?? null,
     paidIn: paidByContributor ? paidCurrency : null,
+    gift: offersGift && gift,
   };
 
   useEffect(() => {
@@ -300,6 +313,7 @@ function LoadedTransactionForm({
       debtAmount: typedDebtAmount,
       contributorId: sides.contributorId,
       paidIn: sides.paidIn,
+      gift: sides.gift,
     });
   }, [
     onChange,
@@ -318,6 +332,7 @@ function LoadedTransactionForm({
     typedDebtAmount,
     sides.contributorId,
     sides.paidIn,
+    sides.gift,
   ]);
 
   // Rules record transactions later, so they leave nothing out of budgets.
@@ -590,6 +605,20 @@ function LoadedTransactionForm({
           onChange={setToAmount}
           placeholder={format.amount(0, decimalsOf(toAccount.id))}
         />
+      )}
+      {offersGift && (
+        <label className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            checked={gift}
+            onChange={(event) => setGift(event.target.checked)}
+            className="size-5"
+          />
+          <span className="flex flex-col">
+            {t("transactions.form.gift")}
+            <span className="text-xs text-zinc-500">{t("transactions.form.giftHint")}</span>
+          </span>
+        </label>
       )}
       {saving.kind === "transaction" && saving.onRepeat && repeats && (
         <label className="flex min-h-11 items-center gap-3">

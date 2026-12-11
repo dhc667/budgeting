@@ -81,7 +81,7 @@ A store's record of a purchase, listing what was bought and how it was paid. Eac
 The one transaction that squares a batch of receipts with the money that really moved, netting their discounts and any change that differed from what was due. It is income when they came out in the buyer's favour, and an expense otherwise.
 
 **Transfer**:
-A transaction that moves money between two accounts, possibly in different currencies and different spaces. Only someone who belongs to both spaces can change, delete or restore a transfer between them; anyone else sees just their side, coming from or going to another space.
+A transaction that moves money between two accounts, possibly in different currencies and different spaces. Only someone who belongs to both spaces can change, delete or restore a transfer between them; anyone else sees just their side, coming from or going to another space, and whose private space that is, if it is one.
 
 **Counterparty**:
 Anyone outside the family that money is lent to or borrowed from: a person, a company, anything. It belongs to one space, and what it owes is its debt. No two counterparties in a space share a name, regardless of case or spacing.
@@ -115,6 +115,13 @@ An expense a contributor paid for themselves, straight into an expense category 
 **Given back**:
 A transaction that moves money out of an account to a contributor in its space. It is neither an expense nor a loan.
 _Avoid_: refund, withdrawal
+
+**Put in**:
+What someone moved into a shared space over a period, net of what they took back out: a user, through transfers from and to their private space; a contributor, through what they chipped in and paid for, less what they were given back. Income reaching the space, transfers from other shared spaces and gifts count as no one's.
+_Avoid_: contribution, share, balance
+
+**Gift**:
+Money put into a shared space that funds it without counting as anyone's: a transfer from a private space, money chipped in, or an expense paid by a contributor, always as a whole transaction. Nothing taken back out is a gift.
 
 **Unsynced transaction**:
 A transaction recorded on a device without a connection that the instance hasn't accepted yet. It counts in that device's balances and can be changed or discarded until it is sent. One the instance refuses stays unsynced, with the reason, until it is fixed or discarded.

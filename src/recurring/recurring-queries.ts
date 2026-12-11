@@ -113,6 +113,7 @@ function templateArgs(draft: Omit<AccountDraft, "date">) {
     category: isTransfer ? null : draft.categoryId,
     to_account: isTransfer ? draft.toAccountId : null,
     to_amount: isTransfer ? draft.toAmount : null,
+    gift: draft.gift,
   };
 }
 

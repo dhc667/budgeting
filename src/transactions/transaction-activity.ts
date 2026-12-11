@@ -64,6 +64,12 @@ function describeTransactionEdit(
   if (was !== now) lines.push(t("activity.transaction.changed", { actor, label, was, now }));
   if (before.note !== after.note)
     lines.push(t("activity.transaction.noteChanged", { actor, label }));
+  if (before.gift !== after.gift)
+    lines.push(
+      after.gift
+        ? t("activity.transaction.markedGift", { actor, label })
+        : t("activity.transaction.unmarkedGift", { actor, label }),
+    );
   return lines;
 }
 
@@ -244,6 +250,7 @@ function snapshotOf(json: Json): Snapshot | null {
     date: stringAt(json, "date") ?? "",
     title: stringAt(json, "title"),
     note: stringAt(json, "note"),
+    gift: memberOf(json, "gift") === true,
     postings: postingsOf(json),
   };
 }
@@ -274,6 +281,7 @@ type Snapshot = {
   date: string;
   title: string | null;
   note: string | null;
+  gift: boolean;
   postings: Posting[];
 };
 

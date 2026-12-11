@@ -182,6 +182,8 @@ function rows({
         note: null,
         created_at: "2026-01-01T00:00:00+00:00",
         created_by: "u1",
+        gift: false,
+        private_owner: null,
         version: 1,
       })),
     ),

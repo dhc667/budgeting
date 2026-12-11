@@ -4,15 +4,12 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { CategoryIcon } from "../categories/CategoryIcon";
 import { useCategories } from "../categories/category-queries";
-import { type DateRange, localToday } from "../format/days";
+import type { DateRange } from "../format/days";
 import { useFormat } from "../format/use-format";
 import { spaceName } from "../spaces/space";
 import { TransactionList } from "../transactions/TransactionList";
-import { Button } from "../ui/Button";
 import { Card, EmptyState } from "../ui/Card";
-import { DateField } from "../ui/DateField";
 import { CategoryPie } from "./CategoryPie";
-import { allTime, lastMonth, thisMonth, thisYear } from "./periods";
 import type { CategoryFlow } from "./read-reports";
 import type { CategoryAmount, CategoryReport, CategoryTotal } from "./report-math";
 import type { ReportData } from "./report-queries";
@@ -28,14 +25,12 @@ export function ByCategory({
   kind,
   onKindChange,
   period,
-  onPeriodChange,
   data,
 }: {
   report: CategoryReport;
   kind: FlowKind;
   onKindChange: (kind: FlowKind) => void;
   period: DateRange;
-  onPeriodChange: (period: DateRange) => void;
   data: ReportData;
 }) {
   const { t } = useTranslation();
@@ -52,7 +47,6 @@ export function ByCategory({
 
   return (
     <Card title={t("reports.byCategory.title")}>
-      <PeriodChoice period={period} onChange={onPeriodChange} today={localToday()} />
       <KindChoice kind={kind} onChange={changeKind} />
       {report.categories.length === 0 ? (
         <EmptyState>{noneText(kind, t)}</EmptyState>
@@ -281,54 +275,6 @@ function ChosenTransactions({ chosen, period }: { chosen: Chosen; period: DateRa
         filter={{ categoryIds, from: period.from || undefined, to: period.to || undefined }}
       />
     </section>
-  );
-}
-
-function PeriodChoice({
-  period,
-  onChange,
-  today,
-}: {
-  period: DateRange;
-  onChange: (period: DateRange) => void;
-  today: string;
-}) {
-  const { t } = useTranslation();
-  const quick = [
-    { name: t("reports.byCategory.thisMonth"), period: thisMonth(today) },
-    { name: t("reports.byCategory.lastMonth"), period: lastMonth(today) },
-    { name: t("reports.byCategory.thisYear"), period: thisYear(today) },
-    { name: t("reports.byCategory.allTime"), period: allTime },
-  ];
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3">
-        <DateField
-          label={t("reports.byCategory.from")}
-          value={period.from}
-          onChange={(event) => onChange({ ...period, from: event.target.value })}
-        />
-        <DateField
-          label={t("reports.byCategory.to")}
-          value={period.to}
-          onChange={(event) => onChange({ ...period, to: event.target.value })}
-        />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {quick.map((choice) => (
-          <Button
-            key={choice.name}
-            variant="secondary"
-            aria-pressed={choice.period.from === period.from && choice.period.to === period.to}
-            className="h-9 px-3 text-sm aria-pressed:border-emerald-600 aria-pressed:text-emerald-700 dark:aria-pressed:border-emerald-500 dark:aria-pressed:text-emerald-400"
-            onClick={() => onChange(choice.period)}
-          >
-            {choice.name}
-          </Button>
-        ))}
-      </div>
-    </div>
   );
 }
 

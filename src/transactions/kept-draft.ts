@@ -48,7 +48,8 @@ const draftSchema = z.object({
   counterpartyId: z.nullable(z.string()),
   debtCurrency: z.nullable(z.string()),
   debtAmount: z.nullable(z.number()),
-  // Defaulted, so that a draft kept before contributors existed still comes back.
+  // Defaulted, so that a draft kept before contributors or gifts existed still comes back.
   contributorId: z._default(z.nullable(z.string()), null),
   paidIn: z._default(z.nullable(z.string()), null),
+  gift: z._default(z.boolean(), false),
 });

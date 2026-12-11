@@ -102,6 +102,7 @@ export function NewTransactionScreen() {
                 debtAmount: null,
                 contributorId: contributor?.id ?? null,
                 paidIn: null,
+                gift: false,
               }
             }
             keptAccountIds={[]}

@@ -460,9 +460,15 @@ export const transactions = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Money put into a shared space as a gift funds it without counting toward what anyone put in.
+    gift: boolean().notNull().default(false),
+    // Whose private space the transaction touches, if any. Kept by Postgres from the postings, so
+    // members of a shared space can tell a transfer from someone's private space without seeing it.
+    privateOwner: uuid("private_owner").references(() => profiles.id, { onDelete: "restrict" }),
   },
   (t) => [
     index("transactions_version_idx").on(t.version),
+    index("transactions_private_owner_idx").on(t.privateOwner),
     check("title_not_blank", sql`trim(${t.title}) <> ''`),
     check("note_not_blank", sql`trim(${t.note}) <> ''`),
     index("transactions_created_by_idx").on(t.createdBy),
@@ -542,6 +548,7 @@ export const recurringTransactions = pgTable(
     // How many of its occurrences were recorded or skipped.
     done: integer().notNull().default(0),
     paused: boolean().notNull().default(false),
+    gift: boolean().notNull().default(false),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => profiles.id, { onDelete: "restrict" }),

@@ -8,6 +8,7 @@ import {
 } from "../rates/convert-dated";
 import { inPeriod, monthKey } from "./periods";
 import type { CategoryFlow, FlowCategory, Movement } from "./read-reports";
+import type { Person, PutIn } from "./read-put-in";
 
 export function categoryTotals(
   flows: readonly CategoryFlow[],
@@ -153,6 +154,35 @@ export function netWorthSeries(
   return { points, missing: earliestMissing(missing), hasDebts };
 }
 
+// A share is of what was put in all told, so whoever took out more than they put in has none.
+export function putInTotals(
+  putIn: readonly PutIn[],
+  spaceId: string,
+  period: DateRange,
+  conversion: DisplayConversion,
+): PutInReport {
+  const missing: MissingRate[] = [];
+  const totals = new Map<string, Person & { amount: number }>();
+
+  for (const entry of putIn) {
+    if (entry.spaceId !== spaceId || !inPeriod(entry.day, period)) continue;
+    const amount = inDisplayCurrency(entry.amount, entry.currency, entry.day, conversion, missing);
+    if (amount === undefined) continue;
+    const total = totals.get(entry.who.id) ?? { ...entry.who, amount: 0 };
+    total.amount += amount;
+    totals.set(entry.who.id, total);
+  }
+
+  const people = [...totals.values()].filter(({ amount }) => amount !== 0);
+  const allPutIn = people.reduce((sum, { amount }) => sum + Math.max(amount, 0), 0);
+  return {
+    people: people
+      .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name))
+      .map((person) => ({ ...person, share: person.amount > 0 ? person.amount / allPutIn : null })),
+    missing: earliestMissing(missing),
+  };
+}
+
 function inDisplayCurrency(
   minorUnits: number,
   currency: string,
@@ -195,3 +225,7 @@ type MonthFlow = { month: string; income: number; expense: number; difference: n
 export type NetWorthSeries = { points: NetWorthPoint[]; missing: MissingRate[]; hasDebts: boolean };
 
 export type NetWorthPoint = { day: string; total: number; afterDebts: number };
+
+export type PutInReport = { people: PersonPutIn[]; missing: MissingRate[] };
+
+type PersonPutIn = Person & { amount: number; share: number | null };

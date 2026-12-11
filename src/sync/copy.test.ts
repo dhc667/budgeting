@@ -256,6 +256,8 @@ const lunch: Transaction = {
   note: null,
   created_at: "2026-01-02T12:00:00Z",
   created_by: "u1",
+  gift: false,
+  private_owner: null,
   version: 1,
 };
 const lunchPosting: Posting = {

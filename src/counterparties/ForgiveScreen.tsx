@@ -302,6 +302,7 @@ function draftOf(
     paidIn: null,
     debtCurrency: null,
     debtAmount: null,
+    gift: false,
   };
 }
 

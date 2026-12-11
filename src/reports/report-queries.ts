@@ -9,6 +9,7 @@ import { useRateHistory } from "../rates/rate-queries";
 import { useShownSpaces } from "../spaces/space-picker";
 import type { Space } from "../spaces/space-queries";
 import { useCopyQuery } from "../sync/copy-query";
+import { type PutIn, readPutIn } from "./read-put-in";
 import { type CategoryFlow, readCategoryFlows, readMovements } from "./read-reports";
 import { type NetWorthSeries, netWorthSeries } from "./report-math";
 
@@ -23,13 +24,18 @@ export function useReportData(): { data: ReportData | undefined; failed: boolean
   const movementsQuery = useCopyQuery(["reports", "movements", spaceIds], ({ rows }) =>
     readMovements(rows, spaceIds),
   );
+  const putInQuery = useCopyQuery(["reports", "putIn"], ({ rows }) => readPutIn(rows));
   const { data: flows } = flowsQuery;
+  const { data: putIn } = putInQuery;
   const { data: movements } = movementsQuery;
   const { data: currencies } = useCurrencies();
   const { data: profile } = useProfile();
   const displayCurrency = useDisplayCurrency();
 
-  const dated = useMemo(() => [...(flows ?? []), ...(movements ?? [])], [flows, movements]);
+  const dated = useMemo(
+    () => [...(flows ?? []), ...(movements ?? []), ...(putIn ?? [])],
+    [flows, movements, putIn],
+  );
   const historyQuery = useRateHistory(profile?.display_currency ?? "USD", dated);
   const { data: history } = historyQuery;
 
@@ -46,13 +52,15 @@ export function useReportData(): { data: ReportData | undefined; failed: boolean
     [movements, conversion],
   );
 
-  const failed = [flowsQuery, movementsQuery, historyQuery].some(({ error }) => error !== null);
+  const failed = [flowsQuery, movementsQuery, putInQuery, historyQuery].some(
+    ({ error }) => error !== null,
+  );
   const data = useMemo(
     () =>
-      spaces && flows && conversion && netWorth
-        ? { spaces, flows, conversion, netWorth }
+      spaces && flows && putIn && conversion && netWorth
+        ? { spaces, flows, putIn, conversion, netWorth }
         : undefined,
-    [spaces, flows, conversion, netWorth],
+    [spaces, flows, putIn, conversion, netWorth],
   );
   return { data, failed };
 }
@@ -60,6 +68,7 @@ export function useReportData(): { data: ReportData | undefined; failed: boolean
 export type ReportData = {
   spaces: Space[];
   flows: CategoryFlow[];
+  putIn: PutIn[];
   conversion: DisplayConversion;
   netWorth: NetWorthSeries;
 };

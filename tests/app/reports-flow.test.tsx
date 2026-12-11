@@ -53,21 +53,21 @@ describe("spending by category", () => {
     expect(amountOf(card, "Transport")).toBe("$20.00");
     expect(totalOf(card)).toBe("$90.00");
 
-    await user.click(card.getByRole("button", { name: "Last month" }));
+    await user.click(screen.getByRole("button", { name: "Last month" }));
     expect(amountOf(card, "Groceries")).toBe("$40.00");
     expect(card.queryByText("Transport")).toBeNull();
     expect(totalOf(card)).toBe("$40.00");
 
-    await user.clear(card.getByLabelText("From"));
-    await user.type(card.getByLabelText("From"), daysAgo(0));
-    await user.clear(card.getByLabelText("To"));
-    await user.type(card.getByLabelText("To"), daysAgo(0));
+    await user.clear(screen.getByLabelText("From"));
+    await user.type(screen.getByLabelText("From"), daysAgo(0));
+    await user.clear(screen.getByLabelText("To"));
+    await user.type(screen.getByLabelText("To"), daysAgo(0));
     expect(totalOf(card)).toBe("$90.00");
 
-    await user.click(card.getByRole("button", { name: "All time" }));
+    await user.click(screen.getByRole("button", { name: "All time" }));
     expect(amountOf(card, "Groceries")).toBe("$110.00");
     expect(totalOf(card)).toBe("$130.00");
-    expect(card.getByRole("button", { name: "All time", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "All time", pressed: true })).toBeTruthy();
   });
 
   it("shows a chosen category alone, with its transactions over the period", async () => {
@@ -149,8 +149,8 @@ describe("spending by category", () => {
     await openReports();
 
     const card = await spendingCard();
-    await user.clear(card.getByLabelText("From"));
-    await user.type(card.getByLabelText("From"), daysAgo(6));
+    await user.clear(screen.getByLabelText("From"));
+    await user.type(screen.getByLabelText("From"), daysAgo(6));
 
     expect(amountOf(card, "Groceries")).toBe("$300.00");
     expect(card.getByText(`Not counted, no exchange rate for its day: ${unrated}`)).toBeTruthy();
