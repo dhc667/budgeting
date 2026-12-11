@@ -68,10 +68,7 @@ type NewAccount = { name: string; openingBalance: string; space?: string; curren
 export async function addAccount({ name, openingBalance, space, currency }: NewAccount) {
   await openNewAccount();
   if (space) await user.selectOptions(screen.getByLabelText("Space"), space);
-  if (currency) {
-    await user.click(screen.getByRole("combobox", { name: "Currency" }));
-    await user.click(screen.getByRole("option", { name: new RegExp(`^${currency} · `) }));
-  }
+  if (currency) await choose("Currency", new RegExp(`^${currency} · `));
   await user.type(screen.getByLabelText("Name"), name);
   if (openingBalance) await user.type(screen.getByLabelText("Opening balance"), openingBalance);
   await user.click(screen.getByRole("button", { name: "Add account" }));
@@ -156,9 +153,12 @@ export async function openNewTransaction() {
   await screen.findByRole("heading", { name: "New transaction" });
 }
 
-export async function choose(picker: string, option: string) {
+export async function choose(picker: string, option: string | RegExp) {
   await user.click(screen.getByRole("combobox", { name: picker }));
   await user.click(await screen.findByRole("option", { name: option }));
+  // Headless UI hands focus back to the picker a frame after a choice. Only a loaded test runner is
+  // quick enough to click or type elsewhere before then, and would have focus pulled away mid-step.
+  await new Promise((frame) => requestAnimationFrame(frame));
 }
 
 export function picked(picker: string): string {
