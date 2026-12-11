@@ -119,6 +119,10 @@ const batchView: View<PlannedRow & { duplicate: boolean }> = {
     amountField("amount", ({ amount, currency }) => ({ minorUnits: amount, currency })),
     { name: "account", json: ({ accountId }, { directory }) => directory.accountName(accountId) },
     {
+      name: "contributor",
+      json: ({ contributorId }, { directory }) => directory.contributorName(contributorId),
+    },
+    {
       name: "category",
       json: ({ categoryId }, { directory }) => directory.categoryPath(categoryId),
     },
@@ -130,7 +134,17 @@ const batchView: View<PlannedRow & { duplicate: boolean }> = {
       text: ({ duplicate }) => (duplicate ? "yes" : ""),
     },
   ],
-  columns: ["date", "type", "amount", "account", "category", "title", "note", "duplicate"],
+  columns: [
+    "date",
+    "type",
+    "amount",
+    "account",
+    "contributor",
+    "category",
+    "title",
+    "note",
+    "duplicate",
+  ],
 };
 
 export const transactionCommands: Commands = {
@@ -263,6 +277,7 @@ async function addBatch(argv: string[], output: Output) {
 
   printRows(output, batchView, shown, contextOf(directory));
   printBalances(planned, directory);
+  printContributions(planned, directory);
   console.error(
     values["dry-run"] ? "Dry run: nothing was saved." : `Saved ${planned.length} transactions.`,
   );
@@ -275,9 +290,19 @@ function batchRowsIn(file: string): BatchRow[] {
 }
 
 function plannedFrom(row: BatchRow, directory: Directory): PlannedRow {
-  const account = directory.account(row.account, "account");
-  const draft = draftFrom({ ...row }, directory, blankDraft(row.type, row.date, account));
-  return { ...draft, type: row.type, currency: account.currency };
+  const { payer } = row;
+  switch (payer.kind) {
+    case "account": {
+      const account = directory.account(payer.account, "account");
+      const draft = draftFrom(row, directory, blankDraft(row.type, row.date, account));
+      return { ...draft, currency: account.currency, accountChange: signedAmount(row.type, draft) };
+    }
+    case "contributor": {
+      const values = { ...row, contributor: payer.contributor, "paid-in": payer.paidIn };
+      const draft = draftFrom(values, directory, blankDraft("paid_by", row.date, null));
+      return { ...draft, currency: payer.paidIn, accountChange: null };
+    }
+  }
 }
 
 function blankDraft(type: TransactionDraft["type"], date: string, account: Account | null) {
@@ -300,8 +325,8 @@ function blankDraft(type: TransactionDraft["type"], date: string, account: Accou
   };
 }
 
-// The same day, account, title and amount as something already there: on rows entered one unit at
-// a time, that's a receipt entered twice far more often than a second purchase.
+// The same day, account (or contributor), title and amount as something already there: on rows
+// entered one unit at a time, that's a receipt entered twice far more often than a second purchase.
 async function duplicatesOf(supabase: AppSupabase, directory: Directory, planned: PlannedRow[]) {
   const dates = [...new Set(planned.map(({ date }) => date))];
   const existing = await dataOf(
@@ -311,8 +336,8 @@ async function duplicatesOf(supabase: AppSupabase, directory: Directory, planned
   return new Set(planned.map(duplicateKey).filter((key) => recorded.has(key)));
 }
 
-function duplicateKey({ date, accountId, title, amount }: DuplicateKeyFields): string {
-  return JSON.stringify([date, accountId, title, amount]);
+function duplicateKey({ date, accountId, contributorId, title, amount }: DuplicateKeyFields) {
+  return JSON.stringify([date, accountId, contributorId, title, amount]);
 }
 
 async function saveBatch(supabase: AppSupabase, planned: PlannedRow[]) {
@@ -331,7 +356,7 @@ function printBalances(planned: PlannedRow[], directory: Directory) {
   for (const account of directory.accounts) {
     const rows = planned.filter(({ accountId }) => accountId === account.id);
     if (rows.length === 0) continue;
-    const change = rows.reduce((total, row) => total + signedAmount(row), 0);
+    const change = rows.reduce((total, { accountChange }) => total + (accountChange ?? 0), 0);
     const decimals = directory.decimals(account.currency);
     const before = account.balance;
     console.error(
@@ -340,7 +365,22 @@ function printBalances(planned: PlannedRow[], directory: Directory) {
   }
 }
 
-function signedAmount({ type, amount }: PlannedRow): number {
+function printContributions(planned: PlannedRow[], directory: Directory) {
+  for (const contributor of directory.contributors) {
+    const rows = planned.filter(({ contributorId }) => contributorId === contributor.id);
+    const currencies = [...new Set(rows.map(({ currency }) => currency))];
+    if (currencies.length === 0) continue;
+    const puts = currencies.map((currency) => {
+      const total = rows
+        .filter((row) => row.currency === currency)
+        .reduce((sum, { amount }) => sum + amount, 0);
+      return formatAmount(total, currency, directory.decimals(currency));
+    });
+    console.error(`${contributor.name} puts in ${puts.join(", ")}`);
+  }
+}
+
+function signedAmount(type: BatchRow["type"], { amount }: TransactionDraft): number {
   switch (type) {
     case "expense":
       return -amount;
@@ -642,23 +682,54 @@ const draftOptions = {
 
 type DraftValues = { [Option in keyof typeof draftOptions]?: string };
 
-export const batchFile = z.array(
-  z.strictObject({
+const batchRow = z
+  .strictObject({
     type: z.enum(["expense", "refund", "income"]),
     date: z.iso.date(),
-    account: z.string(),
+    account: z.string().optional(),
+    contributor: z.string().optional(),
+    paid_in: z.string().optional(),
     amount: z.string(),
     category: z.string(),
     title: z.string(),
     note: z.string().optional(),
-  }),
-);
+  })
+  .transform(({ account, contributor, paid_in, ...row }, ctx) => {
+    const reject = (message: string) => {
+      ctx.issues.push({ code: "custom", message, input: row });
+      return z.NEVER;
+    };
+    if (account !== undefined && contributor !== undefined) {
+      return reject("give an account or a contributor, not both");
+    }
+    if (account !== undefined) {
+      if (paid_in !== undefined) return reject("paid_in is only for a row a contributor paid");
+      const payer: Payer = { kind: "account", account };
+      return { ...row, payer };
+    }
+    if (contributor === undefined) return reject("give an account or a contributor");
+    if (row.type !== "expense") {
+      return reject(`a contributor can only have paid an expense, not a ${row.type}`);
+    }
+    if (paid_in === undefined) return reject("a row a contributor paid needs paid_in");
+    const payer: Payer = { kind: "contributor", contributor, paidIn: paid_in };
+    return { ...row, payer };
+  });
 
-type BatchRow = z.infer<typeof batchFile>[number];
+export const batchFile = z.array(batchRow);
 
-type PlannedRow = TransactionDraft & { type: BatchRow["type"]; currency: string };
+type Payer =
+  | { kind: "account"; account: string }
+  | { kind: "contributor"; contributor: string; paidIn: string };
 
-type DuplicateKeyFields = Pick<TransactionDraft, "date" | "accountId" | "title" | "amount">;
+type BatchRow = z.infer<typeof batchRow>;
+
+type PlannedRow = TransactionDraft & { currency: string; accountChange: number | null };
+
+type DuplicateKeyFields = Pick<
+  TransactionDraft,
+  "date" | "accountId" | "contributorId" | "title" | "amount"
+>;
 
 type TransactionRow = Pick<
   Database["public"]["Views"]["transaction_details"]["Row"],

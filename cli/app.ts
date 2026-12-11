@@ -100,9 +100,12 @@ Transactions:
       --category is looked up in the contributor's space
   transactions add-batch <file.json> [--dry-run] [--allow-duplicates]
       Expenses, refunds and income from a JSON array of { type, date, account, amount, category,
-      title, note? }. Checks every row before saving any, and prints each, with the balances it
-      leaves on stderr. --dry-run stops before saving. A row like one already recorded (same day,
-      account, title and amount) stops the batch unless --allow-duplicates is given.
+      title, note? }. A row has an account, or instead a contributor and paid_in (the currency
+      of amount): an expense that contributor paid themselves, as paid_by, its category looked up
+      in their space. Checks every row before saving any, and prints each, with the balances it
+      leaves on stderr, and what it has each contributor put in. --dry-run stops before saving.
+      A row like one already recorded (same day, account or contributor, title and amount) stops
+      the batch unless --allow-duplicates is given.
   transactions update <transaction> [same options as add]     What isn't given keeps its value
   transactions delete <transaction> | transactions restore <transaction>
 

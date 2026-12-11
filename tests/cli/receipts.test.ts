@@ -251,6 +251,14 @@ describe("checking a batch against the receipts", () => {
     expect(exitCode).toBe(0);
   });
 
+  it("matches a row a contributor paid like any expense", async () => {
+    const paidBy = { ...row("3.99"), account: undefined, contributor: "Mom", paid_in: "BRL" };
+
+    const { exitCode } = await check([row("5.17"), paidBy, row("3.99"), row("0.35")]);
+
+    expect(exitCode).toBe(0);
+  });
+
   it("names a row dropped, a row mistyped and an adjustment of the wrong type", async () => {
     const { stderr, exitCode } = await check([
       row("5.17"),
