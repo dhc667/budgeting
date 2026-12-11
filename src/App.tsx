@@ -13,7 +13,10 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <InstanceProvider>
-        <RouterProvider router={router} />
+        {/* As a transition, a screen opened after a save could wait up to 5 seconds on a slow
+            device: each update from the save's pull restarted its render, while the form behind
+            it called its own new name taken. */}
+        <RouterProvider router={router} useTransitions={false} />
       </InstanceProvider>
     </QueryClientProvider>
   );
