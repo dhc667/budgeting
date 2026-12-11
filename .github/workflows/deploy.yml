@@ -11,12 +11,9 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+# No tests here: main only takes pull requests whose checks passed on an up-to-date branch.
 jobs:
-  checks:
-    uses: ./.github/workflows/checks.yml
-
   deploy:
-    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
