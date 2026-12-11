@@ -839,6 +839,108 @@ describe("the app CLI, signed in", () => {
       expect(app(["transactions", "add-batch", file, "--allow-duplicates"]).status).toBe(0);
       expect(titles()).toEqual(["Bread", "Bread"]);
     });
+
+    describe("with rows a contributor paid", () => {
+      let mom = "";
+      let dad = "";
+      const paidBy = (title: string, amount: string, contributor = mom) => ({
+        type: "expense",
+        date: "2026-10-05",
+        contributor,
+        paid_in: "BRL",
+        amount,
+        category: "Groceries",
+        title,
+      });
+
+      beforeEach(() => {
+        mom = uniqueName("Mom");
+        dad = uniqueName("Dad");
+        const family = uniqueName("Family");
+        added(["spaces", "add", "--name", family]);
+        added(["contributors", "add", "--space", family, "--name", mom]);
+        added(["contributors", "add", "--space", family, "--name", dad]);
+      });
+
+      it("saves them as what the contributor put in, next to rows on an account", () => {
+        const file = fileWith([
+          row("Bread", "2.50"),
+          paidBy("Rice", "12"),
+          paidBy("Beans", "3.50"),
+        ]);
+
+        const dry = app(["transactions", "add-batch", file, "--dry-run"]);
+        expect(dry.stdout).toContain(mom);
+        expect(dry.stderr).toContain("Cash: 100.00 USD -> 97.50 USD");
+        expect(dry.stderr).toContain(`${mom} puts in 15.50 BRL`);
+
+        expect(app(["transactions", "add-batch", file]).status).toBe(0);
+
+        expect(
+          json(
+            app([
+              "transactions",
+              "list",
+              "--contributor",
+              mom,
+              "--json",
+              "type,title,amount,account",
+            ]),
+          ),
+        ).toEqual([
+          expect.objectContaining({ type: "paid_by", account: null }),
+          expect.objectContaining({ type: "paid_by", account: null }),
+        ]);
+        expect(json(app(["contributors", "list", "--json", "name,put_in"]))).toContainEqual({
+          name: mom,
+          put_in: { BRL: 15.5 },
+        });
+        expect(json(app(["accounts", "list", "--json", "balance"]))).toEqual([{ balance: 97.5 }]);
+      });
+
+      it("matches a duplicate on day, contributor, title and amount", () => {
+        app(["transactions", "add-batch", fileWith([paidBy("Rice", "12")])]);
+
+        const other = app(
+          ["transactions", "add-batch", fileWith([paidBy("Rice", "12", dad)]), "--dry-run"].concat([
+            "--json",
+            "title,duplicate",
+          ]),
+        );
+        expect(json(other)).toEqual([{ title: "Rice", duplicate: false }]);
+
+        const again = app(["transactions", "add-batch", fileWith([paidBy("Rice", "12")])]);
+        expect(again.status).toBe(1);
+        expect(again.stderr).toContain("Already recorded");
+      });
+
+      it.each([
+        [
+          () => ({ ...paidBy("Rice", "12"), account: "Cash" }),
+          "give an account or a contributor, not both",
+        ],
+        [
+          () => ({ ...paidBy("Rice", "12"), contributor: undefined }),
+          "give an account or a contributor",
+        ],
+        [
+          () => ({ ...paidBy("Rice", "12"), type: "refund" }),
+          "a contributor can only have paid an expense, not a refund",
+        ],
+        [() => ({ ...paidBy("Rice", "12"), paid_in: undefined }), "needs paid_in"],
+        [
+          () => ({ ...row("Bread", "2.50"), paid_in: "BRL" }),
+          "paid_in is only for a row a contributor paid",
+        ],
+        [() => paidBy("Rice", "12", "Nobody"), "Nobody"],
+      ])("refuses a bad row, saving nothing (%#)", (bad, message) => {
+        const run = app(["transactions", "add-batch", fileWith([row("Bread", "2.50"), bad()])]);
+
+        expect(run.status).toBe(1);
+        expect(run.stderr).toContain(message);
+        expect(titles()).toEqual([]);
+      });
+    });
   });
 
   it("gives each category's recent distinct titles as examples", () => {

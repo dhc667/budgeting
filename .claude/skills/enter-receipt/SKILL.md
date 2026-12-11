@@ -35,6 +35,7 @@ Write a JSON array to `/tmp/receipt-batch.json`, in the format `transactions add
 - **`note`**: the store, without its legal suffix.
 - **`category`**: where the examples file the nearest thing, searching past titles with `transactions list --search` when they don't settle it. When nothing settles it, take the closest and name it as a doubt in step 3.
 - **`account`**: the one in the receipt's currency that its payment method implies: `Dinheiro` a cash account, `Pix` a Pix or bank account. A card, or more than one candidate, is a doubt. A receipt split over several `payments` has rows on each account adding up to that payment.
+- **Paid by a contributor**: when the user says a contributor paid, or it is otherwise known, the rows take `contributor` and `paid_in` (the currency paid in) instead of `account`; see `contributors list --space <space>`. Only expenses can be: an expense adjustment for receipts they paid is theirs too, and an income one is a doubt. When it can't be told who paid, that is a doubt.
 - **Adjustment**: when the report has an `adjustment`, one more row with its `type`, `amount` and `date`, however many receipts the batch holds, titled for what it nets (`Discount & change not charged`), in the catch-all "other" category of that kind, on the account most of the batch was paid from. A pasted receipt's discount and change difference get netted into it by hand, keeping it one row.
 
 Every field gets your best guess, so the user has only exceptions to correct.
@@ -56,7 +57,7 @@ node cli/app.ts transactions add-batch /tmp/receipt-batch.json --dry-run --env .
 Show the user the dry run as a markdown table, with its balances, and stop for their answer. Under it, ask only what remains open:
 
 - **Change**: for each receipt with `ask_change` true, how much they really got back, since stores round it. If the page shows no change due and they got some, also what they handed over.
-- **Doubts**: each title you decoded by guess, and each category or account nothing settled, by name.
+- **Doubts**: each title you decoded by guess, and each category or account nothing settled, by name, and each receipt where it can't be told who paid.
 - **Duplicates**: any row the dry run marks, which usually means the receipt is already in.
 
 Apply corrections to the batch file. For change, copy the receipts file to `/tmp`, add `change: <amount>` and, when asked, `tendered: <amount>` under the link, and rerun step 1 on the copy, so the report nets the adjustment: its row can change type and category, or disappear. Rerun the check and the dry run after every correction. A row the user removed or added on purpose is the one thing the check may keep listing.
