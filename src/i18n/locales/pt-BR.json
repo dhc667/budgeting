@@ -517,6 +517,7 @@
     "noMatches": "Nenhuma transação corresponde.",
     "showMore": "Mostrar mais",
     "dayPartlyShown": "{{shown}} de {{matching}} exibidas",
+    "units": "{{label}} ×{{units}}",
     "search": {
       "label": "Buscar",
       "placeholder": "Título ou nota"

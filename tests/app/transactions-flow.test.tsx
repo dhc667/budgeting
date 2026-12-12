@@ -276,6 +276,34 @@ describe("transactions", () => {
   });
 });
 
+describe("identical transactions on a day", () => {
+  it("read as one line with their count and sum, which opens to each of them", async () => {
+    await openSignedIn(uniqueName("Ana"));
+    await addAccount({ name: "Checking", openingBalance: "100" });
+    for (const title of ["Yogurt", "Yogurt", "Yogurt", "Yogurt light"])
+      await recordTransaction({ amount: "0.99", category: "Groceries", title });
+
+    const list = within(screen.getByRole("main"));
+    const units = await list.findByRole("button", { name: /^Yogurt ×3/ });
+    expect(units.textContent).toMatch(/-\$2\.97/);
+    expect(units.getAttribute("aria-expanded")).toBe("false");
+    expect(list.getAllByRole("link", { name: /Yogurt/ })).toHaveLength(1);
+    expect(list.getByRole("link", { name: /Yogurt light/ }).textContent).toMatch(/-\$0\.99/);
+    expect(list.getByText("-$3.96")).toBeTruthy();
+
+    await user.click(units);
+
+    expect(units.getAttribute("aria-expanded")).toBe("true");
+    const each = list.getAllByRole("link", { name: /^Yogurt(?! light)/ });
+    expect(each).toHaveLength(3);
+    for (const unit of each) expect(unit.textContent).toMatch(/-\$0\.99/);
+    expect(new Set(each.map((unit) => unit.getAttribute("href"))).size).toBe(3);
+    expect(list.getByText("-$3.96")).toBeTruthy();
+    await user.click(defined(each[1]));
+    expect(await screen.findByRole("region", { name: "Details" })).toBeTruthy();
+  });
+});
+
 describe("the amount's calculator", () => {
   beforeEach(async () => {
     await openSignedIn(uniqueName("Ana"));

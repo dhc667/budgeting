@@ -517,6 +517,7 @@
     "noMatches": "Ningún movimiento coincide.",
     "showMore": "Ver más",
     "dayPartlyShown": "{{shown}} de {{matching}} mostradas",
+    "units": "{{label}} ×{{units}}",
     "search": {
       "label": "Buscar",
       "placeholder": "Título o nota"
