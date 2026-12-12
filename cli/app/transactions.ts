@@ -112,7 +112,7 @@ const transactionView: View<Transaction> = {
   ],
 };
 
-const batchView: View<PlannedRow & { duplicate: boolean }> = {
+const batchView: View<PlannedRow> = {
   fields: [
     { name: "date", json: ({ date }) => date },
     { name: "type", json: ({ type }) => type },
@@ -128,23 +128,8 @@ const batchView: View<PlannedRow & { duplicate: boolean }> = {
     },
     { name: "title", json: ({ title }) => title },
     { name: "note", json: ({ note }) => note },
-    {
-      name: "duplicate",
-      json: ({ duplicate }) => duplicate,
-      text: ({ duplicate }) => (duplicate ? "yes" : ""),
-    },
   ],
-  columns: [
-    "date",
-    "type",
-    "amount",
-    "account",
-    "contributor",
-    "category",
-    "title",
-    "note",
-    "duplicate",
-  ],
+  columns: ["date", "type", "amount", "account", "contributor", "category", "title", "note"],
 };
 
 export const transactionCommands: Commands = {
@@ -250,32 +235,14 @@ async function addOne(argv: string[], output: Output) {
 async function addBatch(argv: string[], output: Output) {
   const { values, positionals } = parseCommand(argv, {
     "dry-run": { type: "boolean", default: false },
-    "allow-duplicates": { type: "boolean", default: false },
   });
-  const file = onlyPositional(
-    positionals,
-    "transactions add-batch <file.json> [--dry-run] [--allow-duplicates]",
-  );
+  const file = onlyPositional(positionals, "transactions add-batch <file.json> [--dry-run]");
   const rows = batchRowsIn(file);
   const { supabase, directory } = await signedInDirectory(values.env);
   const planned = rows.map((row) => plannedFrom(row, directory));
-  const duplicates = await duplicatesOf(supabase, directory, planned);
-  const shown = planned.map((row) => ({ ...row, duplicate: duplicates.has(duplicateKey(row)) }));
-
-  if (duplicates.size > 0 && !values["dry-run"] && !values["allow-duplicates"]) {
-    fail(
-      `Already recorded, so nothing was saved; pass --allow-duplicates if these are new:\n${shown
-        .filter(({ duplicate }) => duplicate)
-        .map(
-          ({ date, title, amount, currency }) =>
-            `  ${date}  ${formatAmount(amount, currency, directory.decimals(currency))}  ${title}`,
-        )
-        .join("\n")}`,
-    );
-  }
   if (!values["dry-run"]) await saveBatch(supabase, planned);
 
-  printRows(output, batchView, shown, contextOf(directory));
+  printRows(output, batchView, planned, contextOf(directory));
   printBalances(planned, directory);
   printContributions(planned, directory);
   console.error(
@@ -323,21 +290,6 @@ function blankDraft(type: TransactionDraft["type"], date: string, account: Accou
     paidIn: null,
     gift: false,
   };
-}
-
-// The same day, account (or contributor), title and amount as something already there: on rows
-// entered one unit at a time, that's a receipt entered twice far more often than a second purchase.
-async function duplicatesOf(supabase: AppSupabase, directory: Directory, planned: PlannedRow[]) {
-  const dates = [...new Set(planned.map(({ date }) => date))];
-  const existing = await dataOf(
-    supabase.from("transaction_details").select(columns).in("date", dates),
-  );
-  const recorded = new Set(existing.map((row) => duplicateKey(draftOf(row, directory.categories))));
-  return new Set(planned.map(duplicateKey).filter((key) => recorded.has(key)));
-}
-
-function duplicateKey({ date, accountId, contributorId, title, amount }: DuplicateKeyFields) {
-  return JSON.stringify([date, accountId, contributorId, title, amount]);
 }
 
 async function saveBatch(supabase: AppSupabase, planned: PlannedRow[]) {
@@ -725,11 +677,6 @@ type Payer =
 type BatchRow = z.infer<typeof batchRow>;
 
 type PlannedRow = TransactionDraft & { currency: string; accountChange: number | null };
-
-type DuplicateKeyFields = Pick<
-  TransactionDraft,
-  "date" | "accountId" | "contributorId" | "title" | "amount"
->;
 
 type TransactionRow = Pick<
   Database["public"]["Views"]["transaction_details"]["Row"],
