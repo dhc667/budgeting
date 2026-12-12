@@ -5,7 +5,25 @@ description: Enter store receipts (NFC-e QR links) into the budgeting instance a
 
 Run the CLI as `node cli/app.ts`, since `pnpm app` prints a line that breaks JSON parsing. `node cli/app.ts --help` documents every command used here. `--env .env.instance` is the family's production instance; use another only if the user names it.
 
+Receipts already entered are tracked in `receipts-entered.jsonl` at the repo root, which git ignores and nothing else reads. Each line is one receipt:
+
+```json
+{
+  "key": "<44-digit access key>",
+  "env": ".env.instance",
+  "store": "Atacadão",
+  "date": "2026-11-03",
+  "to_pay": "123.45",
+  "items": [{ "name": "SAB PALMOLIVE 150G", "rows": ["3.49"] }],
+  "entered": "2026-12-12"
+}
+```
+
+`items` are the names printed on the receipt, as `receipts read` gives them, never the English titles. A receipt's access key is the 44 digits of its QR link's `p=` parameter before the first `|`, the line itself when the file has only a key, or the "Chave de acesso" on a pasted page.
+
 ## 1. Read
+
+Look up every line's access key in the ledger, for the instance in use. A key already there is that receipt entered before: tell the user its store, date, total and the day it was entered, and leave it out of a copy of the file in `/tmp`, reading that copy instead. Enter it again only if the user says the earlier entry is gone. Receipts entered before the ledger existed aren't in it, so a key missing from it proves nothing about those.
 
 ```bash
 node cli/app.ts receipts read <file> > /tmp/receipt-report.json
@@ -58,7 +76,6 @@ Show the user the dry run as a markdown table, with its balances, and stop for t
 
 - **Change**: for each receipt with `ask_change` true, how much they really got back, since stores round it. If the page shows no change due and they got some, also what they handed over.
 - **Doubts**: each title you decoded by guess, and each category or account nothing settled, by name, and each receipt where it can't be told who paid.
-- **Duplicates**: any row the dry run marks, which usually means the receipt is already in.
 
 Apply corrections to the batch file. For change, copy the receipts file to `/tmp`, add `change: <amount>` and, when asked, `tendered: <amount>` under the link, and rerun step 1 on the copy, so the report nets the adjustment: its row can change type and category, or disappear. Rerun the check and the dry run after every correction. A row the user removed or added on purpose is the one thing the check may keep listing.
 
@@ -70,8 +87,8 @@ Done when the user has confirmed the latest table.
 node cli/app.ts transactions add-batch /tmp/receipt-batch.json --env .env.instance
 ```
 
-Add `--allow-duplicates` only when the user has confirmed the marked rows are new.
-
 If it reports a failure partway, it names how many rows were saved: take those out of the batch file, and run again.
 
-Done when the command prints `Saved`, and you've reported the rows saved and the balances it printed.
+Then append a line to the ledger for each receipt now fully saved. The report lists receipts in the file's order, skipping the lines under `unread`, which is how each one gets its key; a pasted receipt takes the key and items from the paste.
+
+Done when the command prints `Saved`, the ledger has a line for every receipt saved, and you've reported the rows saved and the balances it printed.

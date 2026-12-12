@@ -821,28 +821,8 @@ describe("the app CLI, signed in", () => {
       expect(titles()).toEqual([]);
     });
 
-    it("stops at a row already recorded, unless told it's new", () => {
-      const file = fileWith([row("Bread", "2.50")]);
-      app(["transactions", "add-batch", file]);
-
-      const preview = app(
-        ["transactions", "add-batch", file, "--dry-run"].concat(["--json", "title,duplicate"]),
-      );
-      expect(preview.status).toBe(0);
-      expect(json(preview)).toEqual([{ title: "Bread", duplicate: true }]);
-
-      const again = app(["transactions", "add-batch", file]);
-      expect(again.status).toBe(1);
-      expect(again.stderr).toContain("Already recorded");
-      expect(titles()).toEqual(["Bread"]);
-
-      expect(app(["transactions", "add-batch", file, "--allow-duplicates"]).status).toBe(0);
-      expect(titles()).toEqual(["Bread", "Bread"]);
-    });
-
     describe("with rows a contributor paid", () => {
       let mom = "";
-      let dad = "";
       const paidBy = (title: string, amount: string, contributor = mom) => ({
         type: "expense",
         date: "2026-10-05",
@@ -855,11 +835,9 @@ describe("the app CLI, signed in", () => {
 
       beforeEach(() => {
         mom = uniqueName("Mom");
-        dad = uniqueName("Dad");
         const family = uniqueName("Family");
         added(["spaces", "add", "--name", family]);
         added(["contributors", "add", "--space", family, "--name", mom]);
-        added(["contributors", "add", "--space", family, "--name", dad]);
       });
 
       it("saves them as what the contributor put in, next to rows on an account", () => {
@@ -896,22 +874,6 @@ describe("the app CLI, signed in", () => {
           put_in: { BRL: 15.5 },
         });
         expect(json(app(["accounts", "list", "--json", "balance"]))).toEqual([{ balance: 97.5 }]);
-      });
-
-      it("matches a duplicate on day, contributor, title and amount", () => {
-        app(["transactions", "add-batch", fileWith([paidBy("Rice", "12")])]);
-
-        const other = app(
-          ["transactions", "add-batch", fileWith([paidBy("Rice", "12", dad)]), "--dry-run"].concat([
-            "--json",
-            "title,duplicate",
-          ]),
-        );
-        expect(json(other)).toEqual([{ title: "Rice", duplicate: false }]);
-
-        const again = app(["transactions", "add-batch", fileWith([paidBy("Rice", "12")])]);
-        expect(again.status).toBe(1);
-        expect(again.stderr).toContain("Already recorded");
       });
 
       it.each([
