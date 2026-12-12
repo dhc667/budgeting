@@ -517,6 +517,7 @@
     "noMatches": "No transactions match.",
     "showMore": "Show more",
     "dayPartlyShown": "{{shown}} of {{matching}} shown",
+    "units": "{{label}} ×{{units}}",
     "search": {
       "label": "Search",
       "placeholder": "Title or note"

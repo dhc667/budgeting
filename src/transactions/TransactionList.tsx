@@ -1,4 +1,5 @@
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronRight } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import { type Account, useAccounts } from "../accounts/account-queries";
@@ -7,7 +8,9 @@ import { type Category, useCategories } from "../categories/category-queries";
 import { ContributorIcon } from "../contributors/ContributorIcon";
 import { CounterpartyIcon } from "../counterparties/CounterpartyIcon";
 import { useFormat } from "../format/use-format";
+import { groupBy } from "../group-by";
 import { useMoney } from "../money/use-money";
+import { isNonEmpty, type NonEmpty } from "../non-empty";
 import { displayNameOf, useUsers } from "../profile/profile-queries";
 import { isPrivate } from "../spaces/space";
 import { useSpaces } from "../spaces/space-queries";
@@ -93,10 +96,10 @@ export function TransactionGroups({
             totals={totals}
           />
           <ul className="-mx-2 flex flex-col">
-            {transactions.map((transaction) => (
-              <li key={transaction.id}>
-                <TransactionRow
-                  transaction={transaction}
+            {alike(transactions).map((units) => (
+              <li key={units[0].id}>
+                <Units
+                  units={units}
                   accounts={accounts}
                   categories={categories}
                   outsiders={outsiders}
@@ -143,27 +146,48 @@ function DayHeader({ day, shown, listDay, totals }: DayHeaderProps) {
 
 type DayTotals = NonNullable<ReturnType<typeof useDayTotals>>;
 
-type TransactionRowProps = {
-  transaction: Transaction;
+type RowProps = {
   accounts: Account[];
   categories: Category[];
   outsiders: Outsiders;
   seenFrom: SeenFrom | undefined;
 };
 
-function TransactionRow({
-  transaction,
-  accounts,
-  categories,
-  outsiders,
-  seenFrom,
-}: TransactionRowProps) {
-  const { data: users = [] } = useUsers();
-  const { data: spaces = [] } = useSpaces();
-  const location = useLocation();
-  const shared = spaces.some(
-    (space) => transaction.space_ids.includes(space.id) && !isPrivate(space),
+// No edit, delete or move for the whole group: a slip there would hit every unit.
+function Units({ units, ...row }: RowProps & { units: NonEmpty<Transaction> }) {
+  const [expanded, setExpanded] = useState(false);
+  const [first] = units;
+  const creator = useCreator(first);
+  if (units.length === 1) return <TransactionRow transaction={first} {...row} />;
+  const Chevron = expanded ? ChevronDown : ChevronRight;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+        className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-zinc-100 dark:hover:bg-zinc-800"
+      >
+        <TransactionSummary transaction={first} count={units.length} creator={creator} {...row} />
+        <Chevron aria-hidden className="size-4 shrink-0 text-zinc-500" />
+      </button>
+      {expanded && (
+        <ul className="ml-4 flex flex-col border-l border-zinc-200 pl-2 dark:border-zinc-700">
+          {units.map((transaction) => (
+            <li key={transaction.id}>
+              <TransactionRow transaction={transaction} {...row} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
+}
+
+function TransactionRow({ transaction, ...row }: RowProps & { transaction: Transaction }) {
+  const location = useLocation();
+  const creator = useCreator(transaction);
 
   return (
     <Link
@@ -171,16 +195,19 @@ function TransactionRow({
       state={openedFrom(location)}
       className="flex min-h-14 items-center gap-3 rounded-lg px-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
     >
-      <TransactionSummary
-        transaction={transaction}
-        accounts={accounts}
-        categories={categories}
-        outsiders={outsiders}
-        seenFrom={seenFrom}
-        creator={shared ? displayNameOf(users, transaction.created_by) : null}
-      />
+      <TransactionSummary transaction={transaction} creator={creator} {...row} />
     </Link>
   );
+}
+
+// Who added it matters only where others could have.
+function useCreator(transaction: Transaction): string | undefined {
+  const { data: users = [] } = useUsers();
+  const { data: spaces = [] } = useSpaces();
+  const shared = spaces.some(
+    (space) => transaction.space_ids.includes(space.id) && !isPrivate(space),
+  );
+  return shared ? displayNameOf(users, transaction.created_by) : undefined;
 }
 
 type TransactionSummaryProps = {
@@ -190,6 +217,8 @@ type TransactionSummaryProps = {
   outsiders: Outsiders;
   seenFrom?: SeenFrom;
   creator?: string | null;
+  // Stands for that many identical transactions.
+  count?: number;
 };
 
 export function TransactionSummary({
@@ -199,6 +228,7 @@ export function TransactionSummary({
   outsiders,
   seenFrom,
   creator = null,
+  count = 1,
 }: TransactionSummaryProps) {
   const { t } = useTranslation();
   const money = useMoney();
@@ -222,7 +252,9 @@ export function TransactionSummary({
       : otherSide
         ? nameOf(accountId)
         : `${nameOf(transaction.from_account_id)} → ${nameOf(transaction.to_account_id)}`;
-  const amount = shownAmount(transaction, seenFrom);
+  const one = shownAmount(transaction, seenFrom);
+  const amount = { ...one, amount: one.amount * count };
+  const label = transactionLabel(transaction, { categories, ...outsiders }, t);
 
   return (
     <>
@@ -239,7 +271,7 @@ export function TransactionSummary({
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate">
-          {transactionLabel(transaction, { categories, ...outsiders }, t)}
+          {count === 1 ? label : t("transactions.units", { label, units: count })}
         </span>
         <span className="truncate text-sm text-zinc-500">
           {[
@@ -309,6 +341,36 @@ function byDay(transactions: Transaction[]) {
     else days.push({ day: transaction.date, transactions: [transaction] });
   }
   return days;
+}
+
+// A day's transactions that no part of a row tells apart, in the order the first of each appears.
+function alike(transactions: Transaction[]): NonEmpty<Transaction>[] {
+  return [...groupBy(transactions, rowKey).values()].filter(isNonEmpty);
+}
+
+function rowKey(transaction: Transaction): string {
+  return JSON.stringify([
+    transaction.type,
+    transaction.from_account_id,
+    transaction.from_amount,
+    transaction.from_currency,
+    transaction.to_account_id,
+    transaction.to_amount,
+    transaction.to_currency,
+    transaction.category_id,
+    transaction.counterparty_id,
+    transaction.contributor_id,
+    transaction.contributor_amount,
+    transaction.contributor_currency,
+    transaction.debt_amount,
+    transaction.debt_currency,
+    transaction.gift,
+    transaction.one_sided,
+    transaction.title,
+    transaction.note,
+    transaction.created_by,
+    transaction.space_ids.toSorted(),
+  ]);
 }
 
 function totalClass(total: number): string {
