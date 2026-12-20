@@ -46,6 +46,17 @@ describe("who put in what", () => {
     ]);
   });
 
+  it("counts money given back from an account kept out of settling against the contributor", () => {
+    const putIn = readPutIn(
+      rows({
+        txs: [tx("back")],
+        postings: move("back", reserve, grandma, 50),
+      }),
+    );
+
+    expect(putIn.map(({ who, amount }) => [who, amount])).toEqual([[grandmaPerson, -50]]);
+  });
+
   it("credits no one for a gift", () => {
     const putIn = readPutIn(
       rows({
@@ -113,6 +124,7 @@ const ledger = (
 });
 const anaCash = ledger("ana-cash", "account", "ana-private");
 const joint = ledger("joint", "account", "family");
+const reserve = ledger("reserve", "account", "family", { kept_out_of_settling: true });
 const tripFund = ledger("trip-fund", "account", "trip");
 const groceries = ledger("groceries", "expense", "family");
 const wages = ledger("wages", "income", "family");
@@ -153,7 +165,7 @@ function rows({ txs, postings }: { txs: RowOf<"transactions">[]; postings: Posti
   return {
     spaces: keyed(spaces),
     profiles: keyed(profiles),
-    ledger_accounts: keyed([anaCash, joint, tripFund, groceries, wages, grandma]),
+    ledger_accounts: keyed([anaCash, joint, reserve, tripFund, groceries, wages, grandma]),
     transactions: keyed(txs),
     postings: keyed(postings),
   };
