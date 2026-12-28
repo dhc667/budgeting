@@ -8,11 +8,12 @@ import { Card } from "../ui/Card";
 import { ErrorText } from "../ui/ErrorText";
 import { IncomeVsExpense } from "./IncomeVsExpense";
 import { NetWorthChart } from "./NetWorthChart";
-import { lastMonths, thisMonth } from "./periods";
+import { lastMonths } from "./periods";
 import { categoryTotals, incomeVsExpense, putInTotals } from "./report-math";
 import { type ReportData, useReportData } from "./report-queries";
 import { ByCategory, type FlowKind } from "./ByCategory";
 import { PeriodChoice } from "./PeriodChoice";
+import { useRememberedPeriod } from "./remembered-period";
 import { useSettleWay } from "./settle-way";
 import { WhoPutIn } from "./WhoPutIn";
 
@@ -34,7 +35,7 @@ export function ReportsScreen() {
 // The rates sync is nudged once for the whole screen, whichever report lacked a rate.
 function Reports({ data }: { data: ReportData }) {
   const { t } = useTranslation();
-  const [period, setPeriod] = useState(() => thisMonth(localToday()));
+  const [period, setPeriod] = useRememberedPeriod(localToday());
   const [kind, setKind] = useState<FlowKind>("expense");
   const byCategory = categoryTotals(data.flows, kind, period, data.conversion);
   const incomeExpense = useMemo(

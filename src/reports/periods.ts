@@ -1,5 +1,22 @@
 import { type DateRange, daysAfter } from "../format/days";
 
+export const quickChoices = ["thisMonth", "lastMonth", "thisYear", "allTime"] as const;
+export type QuickChoice = (typeof quickChoices)[number];
+
+export const quickPeriods: Record<QuickChoice, (today: string) => DateRange> = {
+  thisMonth,
+  lastMonth,
+  thisYear,
+  allTime: () => allTime,
+};
+
+export function quickChoiceOf({ from, to }: DateRange, today: string): QuickChoice | undefined {
+  return quickChoices.find((choice) => {
+    const quick = quickPeriods[choice](today);
+    return quick.from === from && quick.to === to;
+  });
+}
+
 export function thisMonth(today: string): DateRange {
   return monthOf(monthKey(today));
 }

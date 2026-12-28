@@ -58,16 +58,37 @@ describe("spending by category", () => {
     expect(card.queryByText("Transport")).toBeNull();
     expect(totalOf(card)).toBe("$40.00");
 
-    await user.clear(screen.getByLabelText("From"));
-    await user.type(screen.getByLabelText("From"), daysAgo(0));
-    await user.clear(screen.getByLabelText("To"));
-    await user.type(screen.getByLabelText("To"), daysAgo(0));
+    await retype("From", daysAgo(0));
+    await retype("To", daysAgo(0));
     expect(totalOf(card)).toBe("$90.00");
 
     await user.click(screen.getByRole("button", { name: "All time" }));
     expect(amountOf(card, "Groceries")).toBe("$110.00");
     expect(totalOf(card)).toBe("$130.00");
     expect(screen.getByRole("button", { name: "All time", pressed: true })).toBeTruthy();
+  });
+
+  it("remembers the last chosen period on the way back to the reports", async () => {
+    await openSignedIn(uniqueName("Ana"));
+    await openReports();
+    await user.click(await screen.findByRole("button", { name: "Last month" }));
+
+    await goHome();
+    await openReports();
+
+    expect(await screen.findByRole("button", { name: "Last month", pressed: true })).toBeTruthy();
+  });
+
+  it("keeps the other date when a year is mistyped", async () => {
+    await openSignedIn(uniqueName("Ana"));
+    await openReports();
+    await retype("From", "2026-11-07");
+    await retype("To", "2026-12-10");
+
+    await retype("From", "20266-11-07");
+
+    expect(screen.getByLabelText("From")).toHaveProperty("value", "20266-11-07");
+    expect(screen.getByLabelText("To")).toHaveProperty("value", "2026-12-10");
   });
 
   it("shows a chosen category alone, with its transactions over the period", async () => {
@@ -149,8 +170,7 @@ describe("spending by category", () => {
     await openReports();
 
     const card = await spendingCard();
-    await user.clear(screen.getByLabelText("From"));
-    await user.type(screen.getByLabelText("From"), daysAgo(6));
+    await retype("From", daysAgo(6));
 
     expect(amountOf(card, "Groceries")).toBe("$300.00");
     expect(card.getByText(`Not counted, no exchange rate for its day: ${unrated}`)).toBeTruthy();
@@ -245,6 +265,11 @@ describe("net worth over time", () => {
 async function openReports() {
   await user.click(defined((await screen.findAllByRole("link", { name: "Reports" }))[0]));
   await screen.findByRole("heading", { name: "Reports", level: 1 });
+}
+
+async function retype(field: "From" | "To", day: string) {
+  await user.clear(screen.getByLabelText(field));
+  await user.type(screen.getByLabelText(field), day);
 }
 
 async function spendingCard() {
