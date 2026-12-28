@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import * as z from "zod/mini";
 import { useDeviceKey } from "../instance/device-key";
+import { parseJson } from "../parse-json";
 import { Constants } from "../supabase/database.types";
 import type { TransactionDraft } from "./transaction-writes";
 
@@ -24,12 +25,7 @@ function anythingTyped({ title, note, amount }: TransactionDraft): boolean {
 }
 
 export function parseDraft(stored: string | null): TransactionDraft | null {
-  try {
-    const parsed = draftSchema.safeParse(JSON.parse(stored ?? "null"));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
+  return parseJson(draftSchema, stored);
 }
 
 const draftSchema = z.object({
