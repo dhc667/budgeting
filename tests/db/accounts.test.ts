@@ -26,6 +26,25 @@ beforeEach(async () => {
   familyId = await createSpace(ana, uniqueName("Family"), [ben]);
 });
 
+describe("listing accounts", () => {
+  it("answers within the database's time limit in a space with years of transactions", async () => {
+    const accountIds = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        addAccount(ana, familyId, { account_name: `Account ${i}`, opening_amount: 100 }),
+      ),
+    );
+    await addTransfers(3000, accountIds);
+
+    const { data, error } = await ana.client.from("accounts").select("*").eq("space_id", familyId);
+
+    expect(error).toBeNull();
+    expect(data).toHaveLength(accountIds.length);
+    for (const account of data ?? []) {
+      expect(account).toMatchObject({ opening_balance: 100, opening_date: today() });
+    }
+  });
+});
+
 describe("adding an account", () => {
   it("records its opening balance against the space's opening-balance category", async () => {
     const accountId = await addAccount(ana, familyId, { opening_amount: 150_000 });
@@ -474,6 +493,20 @@ async function activityOf(user: User, spaceId: string) {
     .order("id");
   if (error) throw error;
   return data;
+}
+
+// Straight into the tables: one call each through add_transaction would take minutes.
+async function addTransfers(count: number, accountIds: string[]) {
+  await sql`
+    with moves as (
+      select gen_random_uuid() as id, n from generate_series(0, ${count - 1}::int) as n
+    ), added as (
+      insert into public.transactions (id, date, created_by)
+      select id, current_date, ${ana.userId} from moves
+    )
+    insert into public.postings (transaction_id, ledger_account_id, currency, amount)
+    select id, (${accountIds}::uuid[])[(n + side) % ${accountIds.length}::int + 1], 'USD', side * 2 - 1
+    from moves, generate_series(0, 1) as side`;
 }
 
 async function transfer(from: string, to: string, amount: number) {
