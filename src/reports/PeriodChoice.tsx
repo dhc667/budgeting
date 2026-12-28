@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { DateRange } from "../format/days";
 import { Button } from "../ui/Button";
 import { DateField } from "../ui/DateField";
-import { allTime, lastMonth, thisMonth, thisYear } from "./periods";
+import { type QuickChoice, quickChoiceOf, quickChoices, quickPeriods } from "./periods";
 
 export function PeriodChoice({
   period,
@@ -14,12 +14,13 @@ export function PeriodChoice({
   today: string;
 }) {
   const { t } = useTranslation();
-  const quick = [
-    { name: t("reports.period.thisMonth"), period: thisMonth(today) },
-    { name: t("reports.period.lastMonth"), period: lastMonth(today) },
-    { name: t("reports.period.thisYear"), period: thisYear(today) },
-    { name: t("reports.period.allTime"), period: allTime },
-  ];
+  const names: Record<QuickChoice, string> = {
+    thisMonth: t("reports.period.thisMonth"),
+    lastMonth: t("reports.period.lastMonth"),
+    thisYear: t("reports.period.thisYear"),
+    allTime: t("reports.period.allTime"),
+  };
+  const chosen = quickChoiceOf(period, today);
 
   return (
     <div className="flex flex-col gap-3">
@@ -36,15 +37,15 @@ export function PeriodChoice({
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        {quick.map((choice) => (
+        {quickChoices.map((choice) => (
           <Button
-            key={choice.name}
+            key={choice}
             variant="secondary"
-            aria-pressed={choice.period.from === period.from && choice.period.to === period.to}
+            aria-pressed={choice === chosen}
             className="h-9 px-3 text-sm aria-pressed:border-emerald-600 aria-pressed:text-emerald-700 dark:aria-pressed:border-emerald-500 dark:aria-pressed:text-emerald-400"
-            onClick={() => onChange(choice.period)}
+            onClick={() => onChange(quickPeriods[choice](today))}
           >
-            {choice.name}
+            {names[choice]}
           </Button>
         ))}
       </div>
