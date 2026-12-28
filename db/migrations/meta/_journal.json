@@ -351,6 +351,13 @@
       "when": 1796953980302,
       "tag": "0049_target_share_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798495052985,
+      "tag": "0050_accounts_view_speed",
+      "breakpoints": true
     }
   ]
 }
